@@ -1,100 +1,106 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { Star, Clock, MapPin, ChevronRight, Flame, Zap } from 'lucide-react';
+import React from "react";
+import { motion } from "framer-motion";
+import { Link } from "react-router-dom";
+import { Star, Clock, MapPin, ChefHat, ArrowUpRight } from "lucide-react";
 
 export default function RestaurantCard({ restaurant }) {
-  const restId = restaurant._id || restaurant.id;
-  const tagsList = Array.isArray(restaurant.tags)
+  const isTrending =
+    restaurant.isTrending ||
+    restaurant.featured ||
+    (restaurant.rating && parseFloat(restaurant.rating) >= 4.7);
+  const isOpen = restaurant.isOpen !== undefined ? restaurant.isOpen : true;
+  const rating = restaurant.rating || "4.6";
+  const deliveryTime = restaurant.time || restaurant.deliveryTime || "25-35 mins";
+  const area = restaurant.location || restaurant.area || "City Center";
+  const tags = Array.isArray(restaurant.tags)
     ? restaurant.tags
-    : typeof restaurant.tags === 'string'
-    ? restaurant.tags.split(',').map(t => t.trim())
-    : ['Multi-cuisine'];
-
-  const defaultImage = 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=800&q=80';
-  const rating       = parseFloat(restaurant.rating) || 4.5;
-  const ratingColor  = rating >= 4.5 ? '#00e676' : rating >= 4.0 ? '#69f0ae' : '#ffd740';
-  const deliveryTime = restaurant.time || '25-35 min';
-  const isFast       = parseInt(deliveryTime) <= 30;
-  const isTrending   = restaurant.featured || rating >= 4.7;
+    : typeof restaurant.tags === "string"
+    ? restaurant.tags.split(",").map((t) => t.trim())
+    : ["Multi-Cuisine"];
+  const minOrder = restaurant.minOrder || 149;
 
   return (
-    <Link to={`/restaurant/${restId}`} className="block group">
+    <Link
+      to={`/restaurant/${restaurant._id || restaurant.id}`}
+      className="block focus:outline-none h-full"
+    >
       <motion.div
-        whileHover={{ y: -5 }}
-        transition={{ type: 'spring', stiffness: 300, damping: 25 }}
-        className="bento-card shine flex flex-col h-full overflow-hidden"
+        whileHover={{ y: -4 }}
+        transition={{ duration: 0.25 }}
+        className="luxury-card rounded-2xl overflow-hidden h-full flex flex-col justify-between group"
       >
-        {/* Image */}
-        <div className="relative h-44 w-full overflow-hidden rounded-t-[20px] flex-shrink-0"
-          style={{ background: '#1a1a1f' }}>
-          <img
-            src={restaurant.image || defaultImage} alt={restaurant.name}
-            onError={e => { e.target.onerror = null; e.target.src = defaultImage; }}
-            className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out opacity-80 group-hover:opacity-100"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent" />
+        <div>
+          <div className="relative h-44 w-full overflow-hidden bg-[#1B1E24]">
+            {restaurant.image ? (
+              <img
+                src={restaurant.image}
+                alt={restaurant.name}
+                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                loading="lazy"
+              />
+            ) : (
+              <div className="w-full h-full flex items-center justify-center text-zinc-600">
+                <ChefHat className="w-10 h-10" />
+              </div>
+            )}
+            <div className="absolute inset-0 bg-gradient-to-t from-[#14161B] via-black/25 to-transparent" />
 
-          {/* Badges */}
-          <div className="absolute top-3 left-3 flex gap-1.5">
             {isTrending && (
-              <span className="flex items-center gap-1 badge-fire">
-                <Flame className="w-2.5 h-2.5" /> Trending
+              <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-[#C8A15A] text-[#0B0C0E] text-[10px] font-extrabold uppercase tracking-wider">
+                Featured Kitchen
               </span>
             )}
-            {restaurant._id && !restaurant.featured && (
-              <span className="badge-neon">✓ Verified</span>
-            )}
-          </div>
 
-          {/* Bottom overlay */}
-          <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between">
-            <span className="flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-lg"
-              style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(8px)', color: isFast ? '#00e676' : '#94a3b8' }}>
-              {isFast ? <Zap className="w-3 h-3 fill-current" /> : <Clock className="w-3 h-3" />}
-              {deliveryTime}
-            </span>
-            <span className="text-xs font-semibold px-2.5 py-1 rounded-lg text-slate-300"
-              style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(8px)' }}>
-              {restaurant.priceForTwo || '₹350 for two'}
+            <span className="absolute bottom-3 left-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/65 backdrop-blur-md border border-white/10 text-xs font-bold text-[#E2BD75]">
+              <Star className="w-3.5 h-3.5 fill-[#E2BD75] text-[#E2BD75]" />
+              {rating}
+              {restaurant.reviewCount && (
+                <span className="text-zinc-400 font-normal">
+                  ({restaurant.reviewCount})
+                </span>
+              )}
             </span>
           </div>
-        </div>
 
-        {/* Content */}
-        <div className="p-4 flex flex-col flex-grow justify-between gap-2"
-          style={{ background: 'rgba(17,17,19,0.6)' }}>
-          <div>
-            <div className="flex items-center justify-between gap-2 mb-1">
-              <h3 className="text-sm font-bold text-white group-hover:text-orange-400 transition-colors truncate leading-snug">
+          <div className="p-4">
+            <div className="flex items-start justify-between gap-2">
+              <h3 className="font-editorial text-lg font-bold text-[#F5F2EB] group-hover:text-[#E2BD75] transition-colors line-clamp-1">
                 {restaurant.name}
               </h3>
-              <div className="flex items-center gap-1 text-[11px] font-black px-2 py-0.5 rounded-lg flex-shrink-0"
-                style={{ background: `${ratingColor}18`, border: `1px solid ${ratingColor}30`, color: ratingColor }}>
-                {rating}<Star className="w-2.5 h-2.5 fill-current" />
-              </div>
+              <ArrowUpRight className="w-4 h-4 text-zinc-500 group-hover:text-[#C8A15A] shrink-0 mt-1 transition-colors" />
             </div>
-            <p className="text-xs text-slate-500 truncate">{tagsList.slice(0, 3).join(' · ')}</p>
-          </div>
 
-          <div className="flex items-center justify-between pt-3 border-t border-white/[0.05]">
-            <div className="flex items-center gap-1 text-xs text-slate-600">
-              <MapPin className="w-3.5 h-3.5 flex-shrink-0" />
-              <span className="truncate max-w-[110px]">{restaurant.location || 'Kannur, Kerala'}</span>
+            <p className="text-xs text-zinc-400 mt-1 line-clamp-1">
+              {tags.slice(0, 3).join(" • ")}
+            </p>
+
+            <div className="flex items-center gap-3 mt-3 text-xs text-zinc-400">
+              <span className="inline-flex items-center gap-1">
+                <Clock className="w-3.5 h-3.5 text-[#C8A15A]" />
+                {deliveryTime}
+              </span>
+              <span className="inline-flex items-center gap-1 truncate">
+                <MapPin className="w-3.5 h-3.5 text-[#C8A15A] shrink-0" />
+                <span className="truncate">{area}</span>
+              </span>
             </div>
-            <motion.div
-              whileHover={{ scale: 1.2, backgroundColor: 'rgba(255,87,34,1)' }}
-              className="w-6 h-6 rounded-full flex items-center justify-center transition-all duration-300"
-              style={{ background: 'rgba(255,87,34,0.1)', border: '1px solid rgba(255,87,34,0.2)' }}
-            >
-              <ChevronRight className="w-3.5 h-3.5 text-orange-400 group-hover:text-white transition-colors" />
-            </motion.div>
           </div>
         </div>
 
-        {/* Hover glow border */}
-        <div className="absolute inset-0 rounded-[20px] opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"
-          style={{ boxShadow: 'inset 0 0 0 1px rgba(255,87,34,0.25)' }} />
+        <div className="px-4 pb-4 pt-3 border-t border-white/[0.06] flex items-center justify-between text-xs">
+          <span
+            className={`px-2.5 py-0.5 rounded-full font-semibold border ${
+              isOpen
+                ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
+                : "bg-rose-500/10 border-rose-500/30 text-rose-300"
+            }`}
+          >
+            {isOpen ? "Open Now" : "Closed"}
+          </span>
+          <span className="text-zinc-400">
+            Min. <strong className="text-[#F5F2EB]">₹{minOrder}</strong>
+          </span>
+        </div>
       </motion.div>
     </Link>
   );

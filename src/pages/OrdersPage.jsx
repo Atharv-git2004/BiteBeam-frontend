@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { Package, CheckCircle, Clock, ChefHat, Truck, MapPin, ArrowLeft, Navigation, RefreshCw } from "lucide-react";
+import { Package, Clock, ArrowLeft, Navigation } from "lucide-react";
 import { useCart } from "../context/CartContext";
 import { useAuth } from "../context/AuthContext";
 
@@ -8,7 +8,7 @@ const API_URL = `${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api`
 
 export default function OrdersPage() {
   const { orders: localOrders } = useCart();
-  const { token, isAuthenticated } = useAuth();
+  const { token } = useAuth();
   const [backendOrders, setBackendOrders] = useState([]);
   const [loading, setLoading] = useState(false);
 
@@ -33,105 +33,129 @@ export default function OrdersPage() {
     fetchMyOrders();
   }, [token]);
 
-  // Combine backend orders with local orders (avoiding duplicates)
   const combinedOrders = [
     ...backendOrders,
-    ...localOrders.filter((lo) => !backendOrders.some((bo) => bo._id === lo.id || bo._id === lo._id)),
+    ...localOrders.filter(
+      (lo) => !backendOrders.some((bo) => bo._id === lo.id || bo._id === lo._id)
+    ),
   ];
 
   if (!loading && combinedOrders.length === 0) {
     return (
-      <div className="min-h-[70vh] flex flex-col items-center justify-center px-4 page-transition">
-        <Package className="w-24 h-24 text-gray-300 mb-6" />
-        <h2 className="text-2xl font-bold text-gray-900 mb-2">No orders yet</h2>
-        <p className="text-gray-500 mb-8 text-center">Your order history will appear here</p>
-        <Link
-          to="/"
-          className="bg-[#004B49] hover:bg-[#003837] text-white rounded-xl px-6 py-3 font-semibold transition-colors shadow-md hover:shadow-lg"
-        >
-          Start Ordering
+      <div className="min-h-[75vh] bg-[#0B0C0E] flex flex-col items-center justify-center px-4 text-center">
+        <Package className="w-16 h-16 text-[#C8A15A]/70 mb-4" />
+        <h2 className="font-editorial text-2xl font-bold text-[#F5F2EB] mb-2">
+          No orders yet
+        </h2>
+        <p className="text-sm text-zinc-400 mb-7">
+          Your past and live orders will appear here.
+        </p>
+        <Link to="/menu" className="btn-gold px-7 py-3 text-sm">
+          Explore Our Menu
         </Link>
       </div>
     );
   }
 
   return (
-    <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-12 py-8 page-transition">
-      <div className="flex items-center justify-between mb-8">
-        <div className="flex items-center gap-4">
-          <Link to="/" className="p-2 bg-gray-100 rounded-full hover:bg-gray-200 transition-colors">
-            <ArrowLeft size={24} className="text-gray-700" />
-          </Link>
-          <h1 className="text-2xl font-black text-gray-900">Your Orders</h1>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {combinedOrders.map((order) => {
-          const orderId = order._id || order.id;
-          const totalAmt = order.totalAmount || order.total || 0;
-          const status = order.status || "confirmed";
-
-          return (
-            <div key={orderId} className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 space-y-4">
-              {/* ORDER HEADER */}
-              <div className="flex flex-wrap justify-between items-center border-b pb-4">
-                <div>
-                  <h2 className="text-lg font-bold text-gray-800">
-                    {order.restaurantName || "BiteBeam Restaurant"}
-                  </h2>
-                  <span className="text-xs font-mono text-gray-400">Order #{String(orderId).slice(-8).toUpperCase()}</span>
-                </div>
-
-                <div className="flex items-center gap-3">
-                  <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#dcf2f2] text-[#004B49]">
-                    {status.replace(/_/g, " ").toUpperCase()}
-                  </span>
-                  <Link
-                    to={`/track/${orderId}`}
-                    className="flex items-center gap-1.5 bg-[#004B49] hover:bg-[#003837] text-white px-3.5 py-1.5 rounded-xl font-bold text-xs shadow-md transition-all active:scale-95"
-                  >
-                    <Navigation size={13} />
-                    <span>Live Track 🛵</span>
-                  </Link>
-                </div>
-              </div>
-
-              {/* ITEMS */}
-              <div className="bg-gray-50 rounded-xl p-4">
-                <h3 className="font-semibold text-gray-800 mb-2 text-xs uppercase tracking-wider">Items Ordered</h3>
-                <div className="space-y-1.5">
-                  {order.items?.map((item, idx) => (
-                    <div key={idx} className="flex justify-between text-sm">
-                      <span className="text-gray-700">
-                        {item.name} &times; {item.quantity}
-                      </span>
-                      <span className="font-medium text-gray-900">₹{(item.price * item.quantity).toFixed(0)}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* FOOTER */}
-              <div className="flex justify-between items-center pt-2 text-sm">
-                <div className="flex items-center gap-2 text-gray-500">
-                  <Clock size={16} className="text-[#005C5E]" />
-                  <span>Est. Delivery: {order.estimatedDeliveryTime || order.estimatedDelivery || "25-35 mins"}</span>
-                </div>
-                <span className="font-black text-gray-900 text-lg">Total: ₹{totalAmt.toFixed(0)}</span>
-              </div>
+    <div className="min-h-screen bg-[#0B0C0E] text-[#F5F2EB] py-8 pb-20">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6">
+        <div className="flex items-center justify-between mb-8">
+          <div className="flex items-center gap-3">
+            <Link
+              to="/"
+              className="w-10 h-10 rounded-full bg-white/[0.05] border border-white/10 flex items-center justify-center text-zinc-300 hover:text-[#E2BD75]"
+            >
+              <ArrowLeft size={18} />
+            </Link>
+            <div>
+              <h1 className="font-editorial text-2xl sm:text-3xl font-bold">
+                Your Orders
+              </h1>
+              <p className="text-xs text-zinc-400">
+                Track active deliveries and review past orders
+              </p>
             </div>
-          );
-        })}
-      </div>
+          </div>
+        </div>
 
-      <div className="mt-8 text-center">
-        <Link
-          to="/"
-          className="inline-block bg-[#dcf2f2] text-[#004B49] hover:bg-[#bce5e4] font-semibold py-3 px-8 rounded-xl transition-colors"
-        >
-          Order More Food
-        </Link>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {combinedOrders.map((order) => {
+            const orderId = order._id || order.id;
+            const totalAmt = order.totalAmount || order.total || 0;
+            const status = order.status || "confirmed";
+
+            return (
+              <div
+                key={orderId}
+                className="rounded-3xl bg-[#13151A] border border-white/[0.08] p-6 space-y-4"
+              >
+                <div className="flex flex-wrap justify-between items-center border-b border-white/[0.08] pb-4 gap-3">
+                  <div>
+                    <h2 className="font-editorial text-lg font-bold text-[#F5F2EB]">
+                      {order.restaurantName ||
+                        order.items?.[0]?.restaurantName ||
+                        "BiteBeam Kitchen"}
+                    </h2>
+                    <span className="text-xs font-mono text-zinc-500">
+                      Order #{String(orderId).slice(-8).toUpperCase()}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2.5">
+                    <span className="text-[11px] font-bold px-3 py-1 rounded-full bg-[#C8A15A]/15 border border-[#C8A15A]/30 text-[#E2BD75]">
+                      {status.replace(/_/g, " ").toUpperCase()}
+                    </span>
+                    <Link
+                      to={`/track/${orderId}`}
+                      className="btn-gold px-3.5 py-1.5 text-xs"
+                    >
+                      <Navigation size={13} />
+                      <span>Track Live</span>
+                    </Link>
+                  </div>
+                </div>
+
+                <div className="rounded-2xl bg-white/[0.03] border border-white/[0.06] p-4">
+                  <h3 className="font-semibold text-zinc-400 mb-2.5 text-[11px] uppercase tracking-wider">
+                    Items Ordered
+                  </h3>
+                  <div className="space-y-1.5">
+                    {order.items?.map((item, idx) => {
+                      const itemName = item.name || item.dish?.name || "Dish";
+                      const itemPrice = item.price ?? item.dish?.price ?? 0;
+                      return (
+                        <div key={idx} className="flex justify-between text-sm">
+                          <span className="text-zinc-200">
+                            {itemName} &times; {item.quantity}
+                          </span>
+                          <span className="font-semibold text-[#F5F2EB]">
+                            ₹{(itemPrice * item.quantity).toFixed(0)}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="flex justify-between items-center pt-1 text-sm">
+                  <div className="flex items-center gap-2 text-zinc-400 text-xs">
+                    <Clock size={15} className="text-[#C8A15A]" />
+                    <span>
+                      ETA:{" "}
+                      {order.estimatedDeliveryTime ||
+                        order.estimatedDelivery ||
+                        "25-35 mins"}
+                    </span>
+                  </div>
+                  <span className="font-extrabold text-[#E2BD75] text-lg">
+                    Total: ₹{Number(totalAmt).toFixed(0)}
+                  </span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
       </div>
     </div>
   );

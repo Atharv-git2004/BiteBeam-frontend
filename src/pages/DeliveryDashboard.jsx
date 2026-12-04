@@ -5,6 +5,7 @@ import {
   Sparkles, ArrowRight, X, Bell, Wifi, WifiOff,
   DollarSign, Activity, Star, QrCode, Banknote, CreditCard,
 } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "../context/AuthContext";
 import { useSocket } from "../context/SocketContext";
 import LiveMap from "../components/LiveMap";
@@ -28,171 +29,227 @@ const SIMULATED_ROUTE = [
 // ─── Status badge ─────────────────────────────────────────────────────────────
 function statusBadge(ds) {
   const map = {
-    unassigned:       { label: "Awaiting Pickup",    cls: "bg-amber-500/20 text-amber-400 border-amber-500/30" },
-    assigned:         { label: "Assigned to You",    cls: "bg-sky-500/20 text-sky-400 border-sky-500/30" },
-    picked_up:        { label: "Picked Up",          cls: "bg-violet-500/20 text-violet-400 border-violet-500/30" },
-    out_for_delivery: { label: "Out for Delivery",   cls: "bg-teal-500/20 text-teal-400 border-teal-500/30" },
-    delivered:        { label: "Delivered ✓",        cls: "bg-emerald-500/20 text-emerald-400 border-emerald-500/30" },
+    unassigned:       { label: "Awaiting Pickup",  cls: "bg-amber-500/15 text-amber-400 border-amber-500/25" },
+    assigned:         { label: "Assigned to You",  cls: "bg-sky-500/15 text-sky-400 border-sky-500/25" },
+    picked_up:        { label: "Picked Up",        cls: "bg-violet-500/15 text-violet-400 border-violet-500/25" },
+    out_for_delivery: { label: "Out for Delivery", cls: "bg-teal-500/15 text-teal-400 border-teal-500/25" },
+    delivered:        { label: "Delivered ✓",      cls: "bg-emerald-500/15 text-emerald-400 border-emerald-500/25" },
   };
-  const s = map[ds] || { label: ds, cls: "bg-gray-700 text-gray-400 border-gray-600" };
-  return <span className={`text-[11px] font-bold px-2.5 py-1 rounded-full border ${s.cls}`}>{s.label}</span>;
+  const s = map[ds] || { label: ds, cls: "bg-white/5 text-slate-400 border-white/10" };
+  return (
+    <span className={`text-[11px] font-bold px-2.5 py-1 rounded-full border ${s.cls}`}>
+      {s.label}
+    </span>
+  );
 }
 
 // ─── Stat card ────────────────────────────────────────────────────────────────
-function StatCard({ icon: Icon, label, value, accent = "text-teal-400" }) {
+function StatCard({ icon: Icon, label, value, accent = "#f59e0b", glowColor = "rgba(245,158,11,0.15)" }) {
   return (
-    <div className="bg-gray-800/70 backdrop-blur-sm border border-gray-700/50 rounded-2xl p-4 flex items-center gap-4">
-      <div className="w-11 h-11 rounded-xl bg-gray-700/50 flex items-center justify-center">
-        <Icon className={`w-5 h-5 ${accent}`} />
+    <motion.div
+      whileHover={{ y: -4, scale: 1.02 }}
+      transition={{ type: "spring", stiffness: 300, damping: 20 }}
+      style={{
+        background: "rgba(255,255,255,0.03)",
+        border: "1px solid rgba(255,255,255,0.08)",
+        boxShadow: `0 0 24px ${glowColor}`,
+      }}
+      className="rounded-3xl p-5 flex items-center gap-4"
+    >
+      <div
+        className="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0"
+        style={{ background: glowColor, border: `1px solid ${accent}30` }}
+      >
+        <Icon className="w-6 h-6" style={{ color: accent }} />
       </div>
       <div>
-        <p className="text-[11px] text-gray-500 font-semibold uppercase tracking-wider">{label}</p>
-        <p className={`text-xl font-black ${accent}`}>{value}</p>
+        <p className="text-xs text-slate-500 font-semibold uppercase tracking-widest">{label}</p>
+        <p className="text-2xl font-black" style={{ color: accent }}>{value}</p>
       </div>
-    </div>
+    </motion.div>
   );
 }
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// Payment Collection Modal
+// Payment Collection Modal — Obsidian Luxury
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 function PaymentModal({ order, onConfirm, onCancel, submitting }) {
   const [method, setMethod] = useState(null); // "upi" | "cash"
-
   const amount = order.totalAmount?.toFixed(0) || "0";
 
   return (
-    <div className="fixed inset-0 z-[70] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-gray-900 border border-gray-700/60 rounded-3xl shadow-2xl max-w-sm w-full overflow-hidden">
-
+    <div
+      className="fixed inset-0 z-[70] flex items-center justify-center p-4"
+      style={{ background: "rgba(0,0,0,0.85)", backdropFilter: "blur(20px)" }}
+    >
+      <motion.div
+        initial={{ opacity: 0, scale: 0.85, y: 40 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{ type: "spring", stiffness: 260, damping: 22 }}
+        className="max-w-sm w-full rounded-3xl overflow-hidden"
+        style={{
+          background: "rgba(245,158,11,0.06)",
+          border: "1px solid rgba(245,158,11,0.2)",
+          boxShadow: "0 0 60px rgba(245,158,11,0.15)",
+        }}
+      >
         {/* Header */}
-        <div className="bg-gradient-to-r from-teal-700 to-teal-600 p-5 relative">
+        <div
+          className="p-6 relative"
+          style={{ background: "linear-gradient(135deg,rgba(245,158,11,0.15),rgba(217,119,6,0.1))", borderBottom: "1px solid rgba(245,158,11,0.15)" }}
+        >
           <button
             onClick={onCancel}
-            className="absolute top-3 right-3 p-1.5 rounded-full bg-white/10 hover:bg-white/20 transition-colors"
+            className="absolute top-4 right-4 p-1.5 rounded-full transition-colors"
+            style={{ background: "rgba(255,255,255,0.08)" }}
           >
-            <X className="w-4 h-4 text-white" />
+            <X className="w-4 h-4 text-slate-400" />
           </button>
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-white/20 flex items-center justify-center">
-              <DollarSign className="w-5 h-5 text-white" />
+          <div className="flex items-center gap-3 mb-4">
+            <div
+              className="w-11 h-11 rounded-2xl flex items-center justify-center"
+              style={{ background: "rgba(245,158,11,0.2)", border: "1px solid rgba(245,158,11,0.3)" }}
+            >
+              <DollarSign className="w-5 h-5 text-amber-400" />
             </div>
             <div>
               <h2 className="text-lg font-black text-white">Collect Payment</h2>
-              <p className="text-xs text-white/70">Order #{order._id?.slice(-8).toUpperCase()}</p>
+              <p className="text-xs text-slate-500">Order #{order._id?.slice(-8).toUpperCase()}</p>
             </div>
           </div>
-          <div className="mt-4 bg-white/10 rounded-2xl px-4 py-3 text-center">
-            <p className="text-xs text-white/70 mb-0.5">Amount to Collect</p>
-            <p className="text-3xl font-black text-white">₹{amount}</p>
-            <p className="text-xs text-white/60 mt-0.5">{order.restaurantName} • {order.items?.length || 0} items</p>
+          <div
+            className="rounded-2xl px-4 py-3 text-center"
+            style={{ background: "rgba(0,0,0,0.3)", border: "1px solid rgba(245,158,11,0.15)" }}
+          >
+            <p className="text-xs text-slate-500 mb-0.5">Amount to Collect</p>
+            <p className="text-3xl font-black text-amber-400">₹{amount}</p>
+            <p className="text-xs text-slate-600 mt-0.5">
+              {order.restaurantName} • {order.items?.length || 0} items
+            </p>
           </div>
         </div>
 
         {/* Body */}
         <div className="p-5 space-y-4">
-          <p className="text-sm font-semibold text-gray-400 text-center">Choose payment method collected from customer:</p>
+          <p className="text-sm font-semibold text-slate-500 text-center">
+            Choose payment method collected from customer:
+          </p>
 
           {/* UPI / QR Option */}
           <button
             onClick={() => setMethod("upi")}
-            className={`w-full p-4 rounded-2xl border transition-all flex items-center gap-4 text-left ${
-              method === "upi"
-                ? "border-teal-500/60 bg-teal-500/10 ring-1 ring-teal-500/30"
-                : "border-gray-700/50 bg-gray-800/50 hover:border-gray-600"
-            }`}
+            className="w-full p-4 rounded-2xl flex items-center gap-4 text-left transition-all"
+            style={{
+              background: method === "upi" ? "rgba(16,185,129,0.08)" : "rgba(255,255,255,0.03)",
+              border: method === "upi" ? "1px solid rgba(16,185,129,0.4)" : "1px solid rgba(255,255,255,0.08)",
+            }}
           >
-            <div className="w-12 h-12 rounded-xl bg-teal-500/20 flex items-center justify-center shrink-0">
-              <QrCode className="w-6 h-6 text-teal-400" />
+            <div
+              className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0"
+              style={{ background: "rgba(16,185,129,0.12)", border: "1px solid rgba(16,185,129,0.2)" }}
+            >
+              <QrCode className="w-6 h-6 text-emerald-400" />
             </div>
-            <div>
+            <div className="flex-1">
               <p className="font-bold text-white text-sm">UPI / QR Code</p>
-              <p className="text-xs text-gray-400">Customer paid via QR scan, PhonePe, GPay, or any UPI app</p>
+              <p className="text-xs text-slate-500">Customer paid via QR scan, PhonePe, GPay, or any UPI app</p>
             </div>
-            {method === "upi" && (
-              <CheckCircle className="w-5 h-5 text-teal-400 ml-auto shrink-0" />
-            )}
+            {method === "upi" && <CheckCircle className="w-5 h-5 text-emerald-400 shrink-0" />}
           </button>
 
-          {/* QR Code Display (shown when UPI selected) */}
+          {/* QR Code Display */}
           {method === "upi" && (
-            <div className="bg-white rounded-2xl p-4 flex flex-col items-center gap-2">
-              {/* Placeholder QR — in production, generate a real UPI deep-link QR */}
-              <div className="w-32 h-32 bg-gray-100 border-4 border-gray-200 rounded-xl flex items-center justify-center">
-                <div className="grid grid-cols-3 gap-1 p-2">
-                  {Array.from({ length: 9 }).map((_, i) => (
-                    <div
-                      key={i}
-                      className={`w-5 h-5 rounded-sm ${
-                        [0, 2, 6, 8, 4, 1, 7].includes(i) ? "bg-gray-900" : "bg-gray-200"
-                      }`}
-                    />
-                  ))}
-                </div>
-              </div>
-              <p className="text-xs font-bold text-gray-700 text-center">Scan to pay ₹{amount}</p>
-              <p className="text-[10px] text-gray-500 text-center">UPI ID: bitebeam@upi</p>
-              <div className="flex gap-2 mt-1">
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="rounded-2xl p-5 flex flex-col items-center gap-3"
+              style={{ background: "rgba(0,0,0,0.4)", border: "1px solid rgba(245,158,11,0.15)" }}
+            >
+              <div className="text-4xl">📱</div>
+              <p className="text-sm font-black text-amber-400">Scan to Pay ₹{amount}</p>
+              <p className="text-xs text-slate-500">UPI ID: bitebeam@upi</p>
+              <div className="flex gap-2">
                 {["GPay", "PhonePe", "Paytm"].map((app) => (
-                  <span key={app} className="text-[10px] font-bold bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">{app}</span>
+                  <span
+                    key={app}
+                    className="text-[10px] font-bold px-2 py-0.5 rounded-full"
+                    style={{ background: "rgba(255,255,255,0.06)", color: "#64748b", border: "1px solid rgba(255,255,255,0.08)" }}
+                  >
+                    {app}
+                  </span>
                 ))}
               </div>
-            </div>
+            </motion.div>
           )}
 
           {/* Cash Option */}
           <button
             onClick={() => setMethod("cash")}
-            className={`w-full p-4 rounded-2xl border transition-all flex items-center gap-4 text-left ${
-              method === "cash"
-                ? "border-emerald-500/60 bg-emerald-500/10 ring-1 ring-emerald-500/30"
-                : "border-gray-700/50 bg-gray-800/50 hover:border-gray-600"
-            }`}
+            className="w-full p-4 rounded-2xl flex items-center gap-4 text-left transition-all"
+            style={{
+              background: method === "cash" ? "rgba(245,158,11,0.08)" : "rgba(255,255,255,0.03)",
+              border: method === "cash" ? "1px solid rgba(245,158,11,0.4)" : "1px solid rgba(255,255,255,0.08)",
+            }}
           >
-            <div className="w-12 h-12 rounded-xl bg-emerald-500/20 flex items-center justify-center shrink-0">
-              <Banknote className="w-6 h-6 text-emerald-400" />
+            <div
+              className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0"
+              style={{ background: "rgba(245,158,11,0.12)", border: "1px solid rgba(245,158,11,0.2)" }}
+            >
+              <Banknote className="w-6 h-6 text-amber-400" />
             </div>
-            <div>
+            <div className="flex-1">
               <p className="font-bold text-white text-sm">Cash on Delivery</p>
-              <p className="text-xs text-gray-400">Customer paid ₹{amount} in cash to you</p>
+              <p className="text-xs text-slate-500">Customer paid ₹{amount} in cash to you</p>
             </div>
-            {method === "cash" && (
-              <CheckCircle className="w-5 h-5 text-emerald-400 ml-auto shrink-0" />
-            )}
+            {method === "cash" && <CheckCircle className="w-5 h-5 text-amber-400 shrink-0" />}
           </button>
 
           {/* Cash confirmation note */}
           {method === "cash" && (
-            <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-xl px-4 py-3 text-xs text-emerald-300 font-medium flex items-start gap-2">
-              <CheckCircle className="w-4 h-4 shrink-0 mt-0.5" />
+            <motion.div
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="flex items-start gap-2 rounded-xl px-4 py-3 text-xs font-medium"
+              style={{
+                background: "rgba(16,185,129,0.08)",
+                border: "1px solid rgba(16,185,129,0.2)",
+                color: "#6ee7b7",
+              }}
+            >
+              <CheckCircle className="w-4 h-4 shrink-0 mt-0.5 text-emerald-400" />
               <span>Confirm you have received ₹{amount} cash from the customer before proceeding.</span>
-            </div>
+            </motion.div>
           )}
 
           {/* Confirm Button */}
           <button
             onClick={() => method && onConfirm(method)}
             disabled={!method || submitting}
-            className={`w-full py-4 rounded-2xl font-black text-base transition-all flex items-center justify-center gap-2 shadow-lg ${
+            className="w-full py-4 rounded-2xl font-black text-base transition-all flex items-center justify-center gap-2"
+            style={
               method
-                ? "bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white shadow-emerald-500/20 active:scale-95"
-                : "bg-gray-700/50 text-gray-500 cursor-not-allowed"
-            }`}
+                ? {
+                    background: "linear-gradient(135deg,#10b981,#059669)",
+                    color: "#fff",
+                    boxShadow: "0 8px 24px rgba(16,185,129,0.25)",
+                  }
+                : { background: "rgba(255,255,255,0.05)", color: "#475569", cursor: "not-allowed" }
+            }
           >
             {submitting ? (
               <><RefreshCw className="w-5 h-5 animate-spin" /> Recording payment...</>
             ) : (
-              <><CheckCircle className="w-5 h-5" /> Confirm & Mark Delivered</>
+              <><CheckCircle className="w-5 h-5" /> Confirm &amp; Mark Delivered</>
             )}
           </button>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// Incoming Order Alert Modal with Sound
+// Incoming Order Alert Modal — Obsidian Luxury
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 function IncomingOrderModal({ alertData, onAccept, onReject, accepting }) {
   const audioRef = useRef(null);
@@ -225,28 +282,74 @@ function IncomingOrderModal({ alertData, onAccept, onReject, accepting }) {
   };
 
   return (
-    <div className="fixed inset-0 z-[60] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-gray-900 border border-amber-500/30 rounded-3xl shadow-2xl shadow-amber-500/10 max-w-md w-full overflow-hidden animate-bounce-in">
-        <div className="bg-gradient-to-r from-amber-500 to-orange-500 p-5 text-center relative">
-          <div className="absolute top-3 right-3">
-            <Bell className="w-6 h-6 text-white animate-bounce" />
-          </div>
-          <span className="text-4xl block mb-2">🔔</span>
-          <h2 className="text-xl font-black text-white">New Order Alert!</h2>
-          <p className="text-sm text-white/80 mt-1">A customer needs delivery now</p>
+    <div
+      className="fixed inset-0 z-[60] flex items-center justify-center p-4"
+      style={{ background: "rgba(0,0,0,0.85)", backdropFilter: "blur(20px)" }}
+    >
+      {/* Pulsing amber ring */}
+      <div
+        className="absolute rounded-full"
+        style={{
+          width: 420,
+          height: 420,
+          border: "2px solid rgba(245,158,11,0.15)",
+          animation: "pulse-ring 2s ease-out infinite",
+        }}
+      />
+      <div
+        className="absolute rounded-full"
+        style={{
+          width: 500,
+          height: 500,
+          border: "1px solid rgba(245,158,11,0.08)",
+          animation: "pulse-ring 2s ease-out infinite 0.5s",
+        }}
+      />
+
+      <motion.div
+        initial={{ opacity: 0, scale: 0.8, y: 40 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{ type: "spring", stiffness: 260, damping: 22 }}
+        className="max-w-md w-full rounded-3xl overflow-hidden relative z-10"
+        style={{
+          background: "rgba(255,255,255,0.05)",
+          border: "1px solid rgba(245,158,11,0.3)",
+          boxShadow: "0 0 60px rgba(245,158,11,0.2)",
+        }}
+      >
+        {/* Header */}
+        <div
+          className="p-8 text-center relative"
+          style={{ background: "rgba(245,158,11,0.08)", borderBottom: "1px solid rgba(245,158,11,0.15)" }}
+        >
+          <motion.div
+            animate={{ scale: [1, 1.1, 1] }}
+            transition={{ repeat: Infinity, duration: 1.2 }}
+            className="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4"
+            style={{ background: "linear-gradient(135deg,#f59e0b,#d97706)", boxShadow: "0 0 30px rgba(245,158,11,0.4)" }}
+          >
+            <Bell className="w-8 h-8 text-white" />
+          </motion.div>
+          <h2 className="text-xl font-black text-amber-400">🔔 New Order Incoming!</h2>
+          <p className="text-sm text-slate-500 mt-1">A customer needs delivery now</p>
         </div>
+
+        {/* Order details */}
         <div className="p-6 space-y-4">
-          <div className="bg-gray-800 rounded-2xl p-4 space-y-3 border border-gray-700/50">
+          <div
+            className="rounded-2xl p-4 space-y-3"
+            style={{ background: "rgba(0,0,0,0.4)", border: "1px solid rgba(255,255,255,0.06)" }}
+          >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <ChefHat size={16} className="text-amber-400" />
                 <span className="font-bold text-white text-sm">{alertData.restaurantName}</span>
               </div>
-              <span className="text-lg font-black text-teal-400">₹{alertData.totalAmount}</span>
+              <span className="text-lg font-black text-emerald-400">₹{alertData.totalAmount}</span>
             </div>
-            <div className="text-xs text-gray-400 space-y-1.5">
+            <div className="text-xs text-slate-500 space-y-1.5">
               <p className="flex items-center gap-1.5">
-                <MapPin size={12} className="text-teal-400 shrink-0" />
+                <MapPin size={12} className="text-amber-400 shrink-0" />
                 <span>Pickup: {alertData.restaurantLocation || "Fort Road, Kannur"}</span>
               </p>
               <p className="flex items-center gap-1.5">
@@ -263,24 +366,43 @@ function IncomingOrderModal({ alertData, onAccept, onReject, accepting }) {
               </p>
             </div>
           </div>
+
           <div className="grid grid-cols-2 gap-3">
             <button
               onClick={() => { stopSound(); onReject(); }}
-              className="py-3.5 rounded-2xl border border-gray-700 text-gray-400 hover:text-white hover:border-gray-500 font-bold text-sm transition-all flex items-center justify-center gap-2"
+              className="py-3.5 rounded-2xl font-bold text-sm transition-all flex items-center justify-center gap-2"
+              style={{
+                background: "rgba(239,68,68,0.08)",
+                border: "1px solid rgba(239,68,68,0.2)",
+                color: "#f87171",
+              }}
             >
-              <X size={16} /> Reject
+              <X size={16} /> ✗ Skip
             </button>
             <button
               onClick={() => { stopSound(); onAccept(alertData.orderId || alertData._id); }}
               disabled={accepting}
-              className="py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white font-bold text-sm transition-all shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2 disabled:opacity-60"
+              className="py-3.5 rounded-2xl font-bold text-sm transition-all flex items-center justify-center gap-2 disabled:opacity-60"
+              style={{
+                background: "linear-gradient(135deg,#10b981,#059669)",
+                color: "#fff",
+                boxShadow: "0 8px 20px rgba(16,185,129,0.25)",
+              }}
             >
               {accepting ? <RefreshCw size={16} className="animate-spin" /> : <CheckCircle size={16} />}
-              {accepting ? "Accepting..." : "Accept Order"}
+              {accepting ? "Accepting..." : "✓ Accept Run"}
             </button>
           </div>
         </div>
-      </div>
+      </motion.div>
+
+      <style>{`
+        @keyframes pulse-ring {
+          0% { transform: scale(0.8); opacity: 0.8; }
+          80% { opacity: 0; }
+          100% { transform: scale(1.2); opacity: 0; }
+        }
+      `}</style>
     </div>
   );
 }
@@ -374,9 +496,7 @@ function ActiveOrderPanel({ order, onBack, onStatusUpdated }) {
     }, 1800);
   };
 
-  // Update status for picked_up / out_for_delivery — directly calls API
   const updateStatus = async (statusKey) => {
-    // "delivered" click → open payment modal instead
     if (statusKey === "delivered") {
       setShowPaymentModal(true);
       return;
@@ -392,7 +512,6 @@ function ActiveOrderPanel({ order, onBack, onStatusUpdated }) {
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || "Failed to update");
       onStatusUpdated(data);
-      // Auto-start bike simulation when order is picked up
       if (statusKey === "picked_up" || statusKey === "out_for_delivery") {
         if (!isSimulating && !realGpsActive) startSimulation();
       }
@@ -400,7 +519,6 @@ function ActiveOrderPanel({ order, onBack, onStatusUpdated }) {
     finally { setUpdating(false); }
   };
 
-  // Called from PaymentModal after choosing payment method
   const handlePaymentConfirm = async (method) => {
     setPaymentSubmitting(true);
     try {
@@ -428,192 +546,241 @@ function ActiveOrderPanel({ order, onBack, onStatusUpdated }) {
   const progress = Math.round((simStep / (SIMULATED_ROUTE.length - 1)) * 100);
   const isDelivered = ds === "delivered";
 
+  const glassStyle = {
+    background: "rgba(255,255,255,0.03)",
+    border: "1px solid rgba(255,255,255,0.08)",
+  };
+
   return (
-    <div className="space-y-6">
-      <button onClick={onBack} className="flex items-center gap-2 text-teal-400 font-bold text-sm hover:text-teal-300 transition-colors">
-        ← Back to Orders
-      </button>
-
-      {/* Order Header */}
-      <div className="bg-gray-800/70 backdrop-blur-sm rounded-3xl p-6 border border-gray-700/50 flex items-start justify-between">
-        <div>
-          <span className="text-xs font-mono text-gray-500">ORDER #{order._id?.slice(-8).toUpperCase()}</span>
-          <h2 className="text-xl font-black text-white mt-0.5">{order.restaurantName || "Restaurant"}</h2>
-          <p className="text-xs text-gray-400 mt-1">
-            Total: <strong className="text-teal-400">₹{order.totalAmount?.toFixed(0)}</strong> • {order.items?.length || 0} Items
-          </p>
-          {isDelivered && order.paymentStatus === "paid" && (
-            <span className="inline-flex items-center gap-1 mt-2 text-[11px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-full">
-              <CheckCircle className="w-3 h-3" /> Payment Collected
-            </span>
-          )}
-        </div>
-        {statusBadge(ds)}
-      </div>
-
-      {/* Pickup & Drop */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="bg-gray-800/70 backdrop-blur-sm rounded-2xl p-5 border border-gray-700/50 space-y-2">
-          <div className="flex items-center gap-2 text-xs font-bold text-gray-500 uppercase tracking-wider">
-            <ChefHat size={14} className="text-teal-400" />
-            <span>1. Pickup Restaurant</span>
+    <div
+      className="fixed inset-0 z-40 overflow-y-auto"
+      style={{ background: "rgba(5,5,5,0.97)", backdropFilter: "blur(32px)" }}
+    >
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+        {/* Header */}
+        <div className="flex items-center gap-4">
+          <button
+            onClick={onBack}
+            className="p-2.5 rounded-2xl transition-colors"
+            style={glassStyle}
+          >
+            <X className="w-5 h-5 text-slate-400" />
+          </button>
+          <div>
+            <p className="text-xs text-slate-600 font-semibold uppercase tracking-widest">Active Delivery</p>
+            <h2 className="text-xl font-black text-white">{order.restaurantName || "Restaurant"}</h2>
           </div>
-          <p className="font-bold text-white">{order.restaurant?.name || order.restaurantName}</p>
-          <p className="text-xs text-gray-400 flex items-start gap-1">
-            <MapPin size={12} className="text-teal-400 shrink-0 mt-0.5" />
-            <span>{order.restaurant?.location || "Fort Road, Kannur"}</span>
-          </p>
-        </div>
-        <div className="bg-gray-800/70 backdrop-blur-sm rounded-2xl p-5 border border-gray-700/50 space-y-2">
-          <div className="flex items-center gap-2 text-xs font-bold text-gray-500 uppercase tracking-wider">
-            <User size={14} className="text-rose-400" />
-            <span>2. Customer Drop</span>
-          </div>
-          <p className="font-bold text-white">{order.user?.name || "Customer"}</p>
-          <p className="text-xs text-gray-400 flex items-start gap-1">
-            <MapPin size={12} className="text-rose-400 shrink-0 mt-0.5" />
-            <span>{order.deliveryAddress || "Kannur, Kerala"}</span>
-          </p>
-          {order.user?.phone && (
-            <a href={`tel:${order.user.phone}`} className="inline-flex items-center gap-1.5 text-xs text-teal-400 font-bold hover:underline pt-1">
-              <Phone size={12} /> Call ({order.user.phone})
-            </a>
-          )}
-        </div>
-      </div>
-
-      {/* Status Flow Controls */}
-      <div className="bg-gray-800/70 backdrop-blur-sm rounded-3xl p-6 border border-gray-700/50 space-y-4">
-        <div className="flex items-center justify-between">
-          <h3 className="text-base font-bold text-white">Delivery Flow</h3>
-          <span className="text-xs text-gray-500">Real-time push to customer</span>
+          <div className="ml-auto">{statusBadge(ds)}</div>
         </div>
 
-        {error && (
-          <div className="flex items-center gap-2 text-red-400 text-xs bg-red-500/10 p-3 rounded-xl border border-red-500/20">
-            <AlertCircle size={14} /> <span>{error}</span>
-          </div>
-        )}
-
-        {isDelivered ? (
-          <div className="flex items-center justify-center gap-3 py-6 bg-emerald-500/10 rounded-2xl border border-emerald-500/20">
-            <span className="text-3xl">🎉</span>
+        {/* Order Header Card */}
+        <div className="rounded-3xl p-6" style={glassStyle}>
+          <div className="flex items-start justify-between gap-4">
             <div>
-              <p className="font-black text-emerald-400 text-base">Order Delivered!</p>
-              <p className="text-xs text-gray-400">
-                Payment: <span className="font-bold text-emerald-300">{order.paymentMethod || "Confirmed"}</span>
+              <span className="text-xs font-mono text-slate-600">ORDER #{order._id?.slice(-8).toUpperCase()}</span>
+              <p className="text-xs text-slate-500 mt-1">
+                Total: <strong className="text-amber-400">₹{order.totalAmount?.toFixed(0)}</strong> • {order.items?.length || 0} Items
               </p>
+              {isDelivered && order.paymentStatus === "paid" && (
+                <span
+                  className="inline-flex items-center gap-1 mt-2 text-[11px] font-bold px-2.5 py-1 rounded-full"
+                  style={{ background: "rgba(16,185,129,0.1)", border: "1px solid rgba(16,185,129,0.2)", color: "#34d399" }}
+                >
+                  <CheckCircle className="w-3 h-3" /> Payment Collected
+                </span>
+              )}
             </div>
           </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            {[
-              { key: "picked_up",        label: "1. Picked Up",       icon: ShoppingBag, activeColor: "violet" },
-              { key: "out_for_delivery", label: "2. Out for Delivery", icon: Truck,       activeColor: "teal" },
-              { key: "delivered",        label: "3. Collect Payment",  icon: DollarSign,  activeColor: "emerald" },
-            ].map(({ key, label, icon: Icon, activeColor }) => {
-              const isActive = ds === key;
-              const isDeliverBtn = key === "delivered";
-              return (
+        </div>
+
+        {/* Pickup & Drop */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="rounded-2xl p-5 space-y-2" style={glassStyle}>
+            <div className="flex items-center gap-2 text-xs font-bold text-slate-600 uppercase tracking-wider">
+              <ChefHat size={14} className="text-amber-400" />
+              <span>1. Pickup Restaurant</span>
+            </div>
+            <p className="font-bold text-white">{order.restaurant?.name || order.restaurantName}</p>
+            <p className="text-xs text-slate-500 flex items-start gap-1">
+              <MapPin size={12} className="text-amber-400 shrink-0 mt-0.5" />
+              <span>{order.restaurant?.location || "Fort Road, Kannur"}</span>
+            </p>
+          </div>
+          <div className="rounded-2xl p-5 space-y-2" style={glassStyle}>
+            <div className="flex items-center gap-2 text-xs font-bold text-slate-600 uppercase tracking-wider">
+              <User size={14} className="text-rose-400" />
+              <span>2. Customer Drop</span>
+            </div>
+            <p className="font-bold text-white">{order.user?.name || "Customer"}</p>
+            <p className="text-xs text-slate-500 flex items-start gap-1">
+              <MapPin size={12} className="text-rose-400 shrink-0 mt-0.5" />
+              <span>{order.deliveryAddress || "Kannur, Kerala"}</span>
+            </p>
+            {order.user?.phone && (
+              <a
+                href={`tel:${order.user.phone}`}
+                className="inline-flex items-center gap-1.5 text-xs font-bold pt-1"
+                style={{ color: "#f59e0b" }}
+              >
+                <Phone size={12} /> Call ({order.user.phone})
+              </a>
+            )}
+          </div>
+        </div>
+
+        {/* Status Flow Controls */}
+        <div className="rounded-3xl p-6 space-y-4" style={glassStyle}>
+          <div className="flex items-center justify-between">
+            <h3 className="text-base font-bold text-white">Delivery Flow</h3>
+            <span className="text-xs text-slate-600">Real-time push to customer</span>
+          </div>
+
+          {error && (
+            <div
+              className="flex items-center gap-2 text-red-400 text-xs p-3 rounded-xl"
+              style={{ background: "rgba(239,68,68,0.08)", border: "1px solid rgba(239,68,68,0.2)" }}
+            >
+              <AlertCircle size={14} /> <span>{error}</span>
+            </div>
+          )}
+
+          {isDelivered ? (
+            <div
+              className="flex items-center justify-center gap-3 py-6 rounded-2xl"
+              style={{ background: "rgba(16,185,129,0.08)", border: "1px solid rgba(16,185,129,0.2)" }}
+            >
+              <span className="text-3xl">🎉</span>
+              <div>
+                <p className="font-black text-emerald-400 text-base">Order Delivered!</p>
+                <p className="text-xs text-slate-500">
+                  Payment: <span className="font-bold text-emerald-300">{order.paymentMethod || "Confirmed"}</span>
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {[
+                { key: "picked_up",        label: "Picked Up ✓",         icon: ShoppingBag, grad: "linear-gradient(135deg,#8b5cf6,#7c3aed)", glow: "rgba(139,92,246,0.25)" },
+                { key: "out_for_delivery", label: "Out for Delivery 🚀",  icon: Truck,       grad: "linear-gradient(135deg,#f59e0b,#d97706)", glow: "rgba(245,158,11,0.25)" },
+                { key: "delivered",        label: "Mark Delivered 💚",    icon: DollarSign,  grad: "linear-gradient(135deg,#10b981,#059669)", glow: "rgba(16,185,129,0.25)" },
+              ].map(({ key, label, icon: Icon, grad, glow }) => (
                 <button
                   key={key}
                   onClick={() => updateStatus(key)}
                   disabled={updating || isDelivered}
-                  className={`p-4 rounded-2xl border flex flex-col items-center gap-2 transition-all font-bold text-xs active:scale-95 ${
-                    isActive
-                      ? `border-${activeColor}-500/50 bg-${activeColor}-500/15 text-${activeColor}-400`
-                      : isDeliverBtn
-                      ? "border-emerald-600/40 bg-emerald-900/20 text-emerald-400 hover:bg-emerald-500/10 hover:border-emerald-500/50"
-                      : "border-gray-700/50 hover:border-gray-600 bg-gray-800/50 text-gray-400 hover:text-gray-300"
-                  }`}
+                  className="p-4 rounded-2xl flex flex-col items-center gap-2 font-bold text-xs transition-all active:scale-95 disabled:opacity-50"
+                  style={{
+                    background: grad,
+                    boxShadow: `0 8px 20px ${glow}`,
+                    color: "#fff",
+                  }}
                 >
                   <Icon size={20} />
                   <span>{label}</span>
-                  {isDeliverBtn && <span className="text-[9px] opacity-70">(Opens Payment)</span>}
+                  {key === "delivered" && <span className="text-[9px] opacity-70">(Opens Payment)</span>}
                 </button>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
-      {/* GPS Broadcast Section */}
-      {!isDelivered && (
-        <div className="bg-gray-800/70 backdrop-blur-sm rounded-3xl p-6 border border-gray-700/50 space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Navigation size={20} className="text-teal-400" />
-              <h3 className="font-bold text-white text-base">GPS Location Broadcast</h3>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className={`w-2.5 h-2.5 rounded-full ${connected ? "bg-emerald-400 animate-pulse" : "bg-gray-600"}`} />
-              <span className="text-xs font-semibold text-gray-500">{connected ? "Live" : "Offline"}</span>
-            </div>
-          </div>
-
-          {currentCoords && (
-            <div className="bg-gray-900/60 border border-gray-700/50 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <div className="font-mono text-teal-400 font-bold flex items-center gap-2">
-                📍 {currentCoords.lat.toFixed(5)}, {currentCoords.lng.toFixed(5)}
-              </div>
-              {isSimulating && (
-                <span className="bg-teal-500/20 text-teal-400 px-2.5 py-1 rounded-full font-bold text-[11px] flex items-center gap-1 border border-teal-500/30">
-                  <Sparkles size={12} /> {progress}%
-                </span>
-              )}
+              ))}
             </div>
           )}
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <button
-              type="button"
-              onClick={startSimulation}
-              className={`p-3.5 rounded-2xl font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-lg active:scale-95 ${
-                isSimulating
-                  ? "bg-amber-500/90 hover:bg-amber-500 text-black"
-                  : "bg-gradient-to-r from-teal-600 to-teal-500 hover:from-teal-500 hover:to-teal-400 text-white"
-              }`}
-            >
-              {isSimulating ? <><Square size={16} /> Pause Simulation</> : <><Play size={16} fill="currentColor" /> Simulate Bike Route</>}
-            </button>
-            <button
-              type="button"
-              onClick={toggleRealGps}
-              className={`p-3.5 rounded-2xl font-bold text-xs flex items-center justify-center gap-2 transition-all border ${
-                realGpsActive
-                  ? "bg-rose-500/10 border-rose-500/30 text-rose-400 hover:bg-rose-500/20"
-                  : "bg-gray-800/50 border-gray-700/50 text-gray-400 hover:text-gray-300 hover:border-gray-600"
-              }`}
-            >
-              <Navigation size={16} className={realGpsActive ? "animate-spin text-rose-400" : ""} />
-              {realGpsActive ? "Stop Device GPS" : "Use Real GPS"}
-            </button>
-          </div>
-
-          {gpsError && <p className="text-xs text-rose-400 font-medium">{gpsError}</p>}
-
-          <div className="pt-2">
-            <LiveMap
-              restaurantName={order.restaurantName || "Restaurant"}
-              deliveryAddress={order.deliveryAddress}
-              bikeCoords={currentCoords}
-              deliveryPartnerName="You (Rider)"
-              deliveryStatus={ds}
-              height="320px"
-            />
-          </div>
         </div>
-      )}
 
-      {/* Payment Modal */}
-      {showPaymentModal && (
-        <PaymentModal
-          order={order}
-          onConfirm={handlePaymentConfirm}
-          onCancel={() => setShowPaymentModal(false)}
-          submitting={paymentSubmitting}
-        />
-      )}
+        {/* GPS Broadcast Section */}
+        {!isDelivered && (
+          <div className="rounded-3xl p-6 space-y-4" style={glassStyle}>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Navigation size={20} className="text-amber-400" />
+                <h3 className="font-bold text-white text-base">GPS Location Broadcast</h3>
+              </div>
+              <div className="flex items-center gap-2">
+                <span
+                  className="w-2.5 h-2.5 rounded-full"
+                  style={{
+                    background: connected ? "#10b981" : "#475569",
+                    boxShadow: connected ? "0 0 8px rgba(16,185,129,0.6)" : "none",
+                    animation: connected ? "pulse 2s infinite" : "none",
+                  }}
+                />
+                <span className="text-xs font-semibold text-slate-500">{connected ? "Live" : "Offline"}</span>
+              </div>
+            </div>
+
+            {currentCoords && (
+              <div
+                className="rounded-2xl p-4 flex flex-wrap items-center justify-between gap-2 text-xs"
+                style={{ background: "rgba(0,0,0,0.3)", border: "1px solid rgba(255,255,255,0.06)" }}
+              >
+                <div className="font-mono text-amber-400 font-bold flex items-center gap-2">
+                  📍 {currentCoords.lat.toFixed(5)}, {currentCoords.lng.toFixed(5)}
+                </div>
+                {isSimulating && (
+                  <span
+                    className="px-2.5 py-1 rounded-full font-bold text-[11px] flex items-center gap-1"
+                    style={{ background: "rgba(245,158,11,0.15)", color: "#f59e0b", border: "1px solid rgba(245,158,11,0.25)" }}
+                  >
+                    <Sparkles size={12} /> {progress}%
+                  </span>
+                )}
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={startSimulation}
+                className="p-3.5 rounded-2xl font-bold text-xs flex items-center justify-center gap-2 transition-all active:scale-95"
+                style={
+                  isSimulating
+                    ? { background: "rgba(245,158,11,0.15)", border: "1px solid rgba(245,158,11,0.3)", color: "#f59e0b" }
+                    : { background: "linear-gradient(135deg,#f59e0b,#d97706)", color: "#000", boxShadow: "0 4px 16px rgba(245,158,11,0.2)" }
+                }
+              >
+                {isSimulating ? <><Square size={16} /> Pause Simulation</> : <><Play size={16} fill="currentColor" /> Simulate Bike Route</>}
+              </button>
+              <button
+                type="button"
+                onClick={toggleRealGps}
+                className="p-3.5 rounded-2xl font-bold text-xs flex items-center justify-center gap-2 transition-all"
+                style={
+                  realGpsActive
+                    ? { background: "rgba(239,68,68,0.08)", border: "1px solid rgba(239,68,68,0.3)", color: "#f87171" }
+                    : { background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", color: "#64748b" }
+                }
+              >
+                <Navigation size={16} className={realGpsActive ? "animate-spin text-rose-400" : ""} />
+                {realGpsActive ? "Stop Device GPS" : "Use Real GPS"}
+              </button>
+            </div>
+
+            {gpsError && <p className="text-xs text-rose-400 font-medium">{gpsError}</p>}
+
+            {/* Map */}
+            <div
+              className="pt-2 rounded-2xl overflow-hidden"
+              style={{ border: "1px solid rgba(255,255,255,0.06)" }}
+            >
+              <LiveMap
+                restaurantName={order.restaurantName || "Restaurant"}
+                deliveryAddress={order.deliveryAddress}
+                bikeCoords={currentCoords}
+                deliveryPartnerName="You (Rider)"
+                deliveryStatus={ds}
+                height="320px"
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Payment Modal */}
+        {showPaymentModal && (
+          <PaymentModal
+            order={order}
+            onConfirm={handlePaymentConfirm}
+            onCancel={() => setShowPaymentModal(false)}
+            submitting={paymentSubmitting}
+          />
+        )}
+      </div>
     </div>
   );
 }
@@ -713,17 +880,20 @@ export default function DeliveryDashboard() {
     setOrders((prev) => prev.map((o) => (o._id === updated._id ? updated : o)));
   };
 
-  // ── Active Order View ─────────────────────────────────────────────────────
+  const glassStyle = {
+    background: "rgba(255,255,255,0.03)",
+    border: "1px solid rgba(255,255,255,0.08)",
+  };
+
+  // Active Order View
   if (selectedOrder) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-950 via-gray-900 to-gray-950 text-white">
-        <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-12 py-8">
-          <ActiveOrderPanel
-            order={selectedOrder}
-            onBack={() => { setSelectedOrder(null); loadOrders(); }}
-            onStatusUpdated={handleStatusUpdated}
-          />
-        </div>
+      <div style={{ background: "#0B0C0E", minHeight: "100vh" }}>
+        <ActiveOrderPanel
+          order={selectedOrder}
+          onBack={() => { setSelectedOrder(null); loadOrders(); }}
+          onStatusUpdated={handleStatusUpdated}
+        />
         <IncomingOrderModal
           alertData={newOrderAlert}
           onAccept={handleAccept}
@@ -734,155 +904,252 @@ export default function DeliveryDashboard() {
     );
   }
 
-  // ── Main Dashboard ────────────────────────────────────────────────────────
+  // Main Dashboard
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-950 via-gray-900 to-gray-950 text-white">
-      <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-12 py-8 space-y-6">
+    <div style={{ background: "#0B0C0E", minHeight: "100vh", color: "#F5F2EB" }}>
 
-        {/* Header */}
-        <div className="flex items-center justify-between">
+      {/* Sticky Header */}
+      <div
+        className="sticky top-16 z-30 backdrop-blur-xl"
+        style={{
+          background: "rgba(18,20,24,0.92)",
+          borderBottom: "1px solid rgba(255,255,255,0.08)",
+        }}
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between gap-4">
+          {/* Logo / Title */}
           <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-gradient-to-tr from-teal-600 to-teal-500 text-white rounded-2xl shadow-lg shadow-teal-500/20">
-              <Truck size={24} />
+            <div
+              className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"
+              style={{ background: "linear-gradient(135deg,#D4AF6A,#B88E44)", boxShadow: "0 4px 16px rgba(200,161,90,0.3)" }}
+            >
+              <Truck className="w-5 h-5 text-[#0B0C0E]" />
             </div>
             <div>
-              <h1 className="text-2xl font-black tracking-tight">Delivery Hub</h1>
-              <p className="text-xs text-gray-500 font-medium">BiteBeam Partner Fleet</p>
+              <h1 className="font-editorial text-xl font-bold tracking-tight text-[#F5F2EB]">Delivery Hub</h1>
+              <p className="text-xs text-zinc-400 font-medium">{user?.name || "Rider"}</p>
             </div>
           </div>
 
+          {/* Right controls */}
           <div className="flex items-center gap-3">
+            {/* Online/Offline toggle */}
             <button
               onClick={() => setIsOnline((v) => !v)}
-              className={`flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold border transition-all ${
+              className="flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold transition-all"
+              style={
                 isOnline
-                  ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-400"
-                  : "border-gray-700 bg-gray-800 text-gray-500"
-              }`}
+                  ? { background: "rgba(16,185,129,0.12)", border: "1px solid rgba(16,185,129,0.3)", color: "#34d399" }
+                  : { background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)", color: "#9ca3af" }
+              }
             >
-              {isOnline ? <Wifi size={14} /> : <WifiOff size={14} />}
-              {isOnline ? "Online" : "Offline"}
+              {isOnline
+                ? <><span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" /> Online</>
+                : <><span className="w-1.5 h-1.5 rounded-full bg-zinc-500" /> Offline</>
+              }
             </button>
 
+            {/* Refresh */}
             <button
               onClick={loadOrders}
-              className="p-2.5 bg-gray-800 hover:bg-gray-700 text-gray-400 hover:text-white rounded-full transition-colors border border-gray-700/50"
+              className="p-2.5 rounded-2xl transition-colors"
+              style={glassStyle}
               title="Refresh"
             >
-              <RefreshCw size={18} className={loading ? "animate-spin" : ""} />
+              <RefreshCw size={18} className={`text-zinc-400 ${loading ? "animate-spin" : ""}`} />
             </button>
 
-            <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-teal-600 to-teal-400 flex items-center justify-center text-xs font-black text-white shadow-lg border-2 border-gray-800">
+            {/* Avatar */}
+            <div
+              className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-black text-[#0B0C0E] shrink-0"
+              style={{ background: "linear-gradient(135deg,#D4AF6A,#B88E44)" }}
+            >
               {user?.name?.[0]?.toUpperCase() || "D"}
             </div>
           </div>
         </div>
+      </div>
 
-        {/* Stats */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <StatCard icon={Activity} label="Socket" value={connected ? "Connected" : "Offline"} accent={connected ? "text-emerald-400" : "text-red-400"} />
-          <StatCard icon={Package} label="In Queue" value={orders.length} />
-          <StatCard icon={Star} label="Completed" value={completedCount} accent="text-amber-400" />
-          <StatCard icon={DollarSign} label="Earnings" value={`₹${totalEarnings.toFixed(0)}`} accent="text-emerald-400" />
+      {/* Page Content */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+
+        {/* Stats Row */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <StatCard
+            icon={Activity}
+            label="Today's Runs"
+            value={orders.length}
+            accent="#C8A15A"
+            glowColor="rgba(200,161,90,0.14)"
+          />
+          <StatCard
+            icon={CheckCircle}
+            label="Completed"
+            value={completedCount}
+            accent="#10b981"
+            glowColor="rgba(16,185,129,0.14)"
+          />
+          <StatCard
+            icon={DollarSign}
+            label="Today's Earnings"
+            value={`₹${totalEarnings.toFixed(0)}`}
+            accent="#E2BD75"
+            glowColor="rgba(200,161,90,0.12)"
+          />
+          <StatCard
+            icon={Star}
+            label="Rating"
+            value="4.9 ★"
+            accent="#C8A15A"
+            glowColor="rgba(200,161,90,0.14)"
+          />
         </div>
 
-        {/* Tabs */}
-        <div className="flex gap-2 p-1 bg-gray-800/70 rounded-2xl border border-gray-700/50">
-          {["available", "my-deliveries"].map((t) => (
+        {/* Tab Switcher */}
+        <div
+          className="flex gap-2 p-1.5 rounded-2xl"
+          style={{ background: "#13151A", border: "1px solid rgba(255,255,255,0.08)" }}
+        >
+          {[
+            { key: "available",     label: `Available Orders (${orders.length})` },
+            { key: "my-deliveries", label: "Active Deliveries" },
+          ].map(({ key, label }) => (
             <button
-              key={t}
-              onClick={() => setTab(t)}
-              className={`flex-1 py-3 text-xs sm:text-sm font-bold rounded-xl transition-all ${
-                tab === t
-                  ? "bg-gradient-to-r from-teal-600 to-teal-500 text-white shadow-lg shadow-teal-500/20"
-                  : "text-gray-500 hover:text-gray-300"
-              }`}
+              key={key}
+              onClick={() => setTab(key)}
+              className="flex-1 py-2.5 text-xs sm:text-sm font-bold rounded-xl transition-all"
+              style={
+                tab === key
+                  ? { background: "linear-gradient(135deg,#D4AF6A,#B88E44)", color: "#0B0C0E" }
+                  : { color: "#9ca3af", border: "1px solid transparent" }
+              }
             >
-              {t === "available" ? `Available Orders (${orders.length})` : "My Deliveries"}
+              {label}
             </button>
           ))}
         </div>
 
         {/* Error */}
         {error && (
-          <div className="flex items-center gap-2 text-red-400 text-sm bg-red-500/10 p-4 rounded-2xl border border-red-500/20">
+          <div
+            className="flex items-center gap-2 text-red-400 text-sm p-4 rounded-2xl"
+            style={{ background: "rgba(239,68,68,0.08)", border: "1px solid rgba(239,68,68,0.2)" }}
+          >
             <AlertCircle size={18} /> <span>{error}</span>
           </div>
         )}
 
         {/* Content */}
         {loading ? (
-          <div className="flex flex-col items-center justify-center py-20 gap-3">
-            <div className="w-10 h-10 border-4 border-teal-500 border-t-transparent rounded-full animate-spin" />
-            <p className="text-xs font-semibold text-gray-500">Loading delivery queue...</p>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div
+                key={i}
+                className="rounded-3xl p-6 h-48"
+                style={{
+                  background: "rgba(255,255,255,0.02)",
+                  border: "1px solid rgba(255,255,255,0.05)",
+                  animation: "shimmer 1.8s infinite",
+                  backgroundSize: "200% 100%",
+                  backgroundImage: "linear-gradient(90deg,rgba(255,255,255,0.02) 25%,rgba(255,255,255,0.05) 50%,rgba(255,255,255,0.02) 75%)",
+                }}
+              />
+            ))}
           </div>
         ) : orders.length === 0 ? (
-          <div className="bg-gray-800/70 backdrop-blur-sm rounded-3xl p-12 text-center border border-gray-700/50 space-y-3">
-            <Package size={48} className="text-gray-600 mx-auto" />
-            <h3 className="text-base font-bold text-gray-300">No Orders Here</h3>
-            <p className="text-xs text-gray-500 max-w-sm mx-auto">
+          <div
+            className="rounded-3xl p-12 text-center space-y-3"
+            style={glassStyle}
+          >
+            <Package size={52} className="mx-auto" style={{ color: "#334155" }} />
+            <h3 className="text-base font-bold text-white">No Orders Here</h3>
+            <p className="text-xs text-slate-500 max-w-sm mx-auto">
               {tab === "available"
                 ? "When customers place orders, they appear here in real-time with a sound alert."
                 : "No active deliveries. Switch to Available Orders to pick one up."}
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             {orders.map((order) => (
-              <div
+              <motion.div
                 key={order._id}
-                className="bg-gray-800/70 backdrop-blur-sm rounded-3xl p-5 border border-gray-700/50 hover:border-teal-500/30 hover:shadow-lg hover:shadow-teal-500/5 transition-all flex flex-col justify-between gap-4"
+                whileHover={{ y: -3, scale: 1.01 }}
+                transition={{ type: "spring", stiffness: 260, damping: 22 }}
+                className="rounded-3xl p-6 flex flex-col justify-between gap-4"
+                style={{
+                  background: "#0a0a0c",
+                  border: "1px solid rgba(255,255,255,0.07)",
+                  boxShadow: "0 4px 24px rgba(0,0,0,0.4)",
+                }}
               >
+                {/* Top */}
                 <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-mono text-gray-600">#{order._id?.slice(-8).toUpperCase()}</span>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap mb-1">
+                      <span className="text-xs font-mono text-slate-600">#{order._id?.slice(-8).toUpperCase()}</span>
                       {statusBadge(order.deliveryStatus || "unassigned")}
                       {order.paymentStatus === "paid" && (
-                        <span className="text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-1.5 py-0.5 rounded-full">
+                        <span
+                          className="text-[10px] font-bold px-1.5 py-0.5 rounded-full"
+                          style={{ background: "rgba(16,185,129,0.1)", color: "#34d399", border: "1px solid rgba(16,185,129,0.2)" }}
+                        >
                           Paid
                         </span>
                       )}
                     </div>
-                    <h3 className="text-lg font-bold text-white mt-1">{order.restaurantName || "Restaurant"}</h3>
-                    <p className="text-xs text-gray-500 flex items-center gap-1 mt-0.5">
-                      <MapPin size={12} className="text-teal-400" />
+                    <h3 className="text-xl font-black text-white mt-1 truncate">{order.restaurantName || "Restaurant"}</h3>
+                    <p className="text-xs text-slate-500 flex items-center gap-1 mt-1">
+                      <MapPin size={12} className="text-amber-400 shrink-0" />
                       Pickup: {order.restaurant?.location || "Fort Road, Kannur"}
                     </p>
-                    <p className="text-xs text-gray-500 flex items-center gap-1 mt-0.5">
-                      <MapPin size={12} className="text-rose-400" />
+                    <p className="text-xs text-slate-500 flex items-center gap-1 mt-0.5">
+                      <MapPin size={12} className="text-rose-400 shrink-0" />
                       Drop: {order.deliveryAddress}
                     </p>
                   </div>
-                  <div className="text-right">
-                    <p className="text-lg font-black text-teal-400">₹{order.totalAmount?.toFixed(0)}</p>
-                    <span className="text-[11px] text-gray-500">{order.items?.length || 1} items</span>
+                  <div className="text-right shrink-0">
+                    <p className="text-2xl font-black text-amber-400">₹{order.totalAmount?.toFixed(0)}</p>
+                    <span className="text-xs text-slate-600">{order.items?.length || 1} items</span>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3 pt-2 border-t border-gray-700/30">
+                {/* Button */}
+                <div
+                  className="pt-4"
+                  style={{ borderTop: "1px solid rgba(255,255,255,0.05)" }}
+                >
                   {tab === "available" && !order.deliveryPartnerId ? (
                     <button
                       onClick={() => handleAccept(order._id)}
                       disabled={acceptingId === order._id}
-                      className="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white py-3 rounded-xl font-bold text-xs transition-all shadow-lg shadow-emerald-500/10 flex items-center justify-center gap-2"
+                      className="w-full py-3.5 rounded-2xl font-black text-sm transition-all flex items-center justify-center gap-2 disabled:opacity-60 active:scale-95"
+                      style={{
+                        background: "linear-gradient(135deg,#10b981,#059669)",
+                        color: "#fff",
+                        boxShadow: "0 8px 20px rgba(16,185,129,0.2)",
+                      }}
                     >
                       {acceptingId === order._id
-                        ? <><RefreshCw size={14} className="animate-spin" /> Accepting...</>
-                        : <><CheckCircle size={14} /> Accept & Start Run</>
+                        ? <><RefreshCw size={16} className="animate-spin" /> Accepting...</>
+                        : <><CheckCircle size={16} /> Accept &amp; Start Run →</>
                       }
                     </button>
                   ) : (
                     <button
                       onClick={() => setSelectedOrder(order)}
-                      className="w-full bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-500 hover:to-cyan-500 text-white py-3 rounded-xl font-bold text-xs transition-all shadow-lg shadow-teal-500/10 flex items-center justify-center gap-2"
+                      className="w-full py-3.5 rounded-2xl font-black text-sm transition-all flex items-center justify-center gap-2 active:scale-95"
+                      style={{
+                        background: "linear-gradient(135deg,#f59e0b,#d97706)",
+                        color: "#000",
+                        boxShadow: "0 8px 20px rgba(245,158,11,0.2)",
+                      }}
                     >
-                      <span>Manage Run & GPS</span>
-                      <ArrowRight size={14} />
+                      Manage Delivery → <ArrowRight size={16} />
                     </button>
                   )}
                 </div>
-              </div>
+              </motion.div>
             ))}
           </div>
         )}
@@ -896,14 +1163,11 @@ export default function DeliveryDashboard() {
         accepting={!!acceptingId}
       />
 
-      {/* CSS animations */}
       <style>{`
-        @keyframes bounce-in {
-          0% { transform: scale(0.8) translateY(20px); opacity: 0; }
-          50% { transform: scale(1.02); }
-          100% { transform: scale(1) translateY(0); opacity: 1; }
+        @keyframes shimmer {
+          0% { background-position: -200% 0; }
+          100% { background-position: 200% 0; }
         }
-        .animate-bounce-in { animation: bounce-in 0.4s ease-out; }
       `}</style>
     </div>
   );

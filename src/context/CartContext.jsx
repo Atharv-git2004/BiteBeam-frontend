@@ -2,49 +2,85 @@ import React, { createContext, useContext, useReducer, useMemo } from "react";
 
 const CartContext = createContext(null);
 
-const getDishId = (dish) => String(dish?._id || dish?.id || "");
+const getBaseDishId = (dish) => String(dish?._id || dish?.id || "");
+const getCartItemKey = (dish, selectedPortion, selectedAddOns = []) => {
+  const baseId = getBaseDishId(dish);
+  const portionPart = selectedPortion ? `:${selectedPortion}` : "";
+  const addOnsPart =
+    Array.isArray(selectedAddOns) && selectedAddOns.length > 0
+      ? `:${selectedAddOns.map((a) => a.name).sort().join("+")}`
+      : "";
+  return `${baseId}${portionPart}${addOnsPart}`;
+};
 
 const cartReducer = (state, action) => {
   switch (action.type) {
     case "ADD_ITEM": {
-      const targetId = getDishId(action.payload.dish);
+      const {
+        dish,
+        restaurantId,
+        restaurantName,
+        selectedPortion = null,
+        selectedAddOns = [],
+        unitPrice = null,
+        quantityToAdd = 1,
+      } = action.payload;
+
+      const cartKey = getCartItemKey(dish, selectedPortion, selectedAddOns);
+      const effectivePrice =
+        typeof unitPrice === "number" ? unitPrice : Number(dish.price || 0);
+
+      const normalizedDish = {
+        ...dish,
+        price: effectivePrice,
+        basePrice: Number(dish.price || 0),
+        selectedPortion,
+        selectedAddOns,
+        cartKey,
+      };
+
       const existing = state.items.find(
-        (item) => getDishId(item.dish) === targetId
+        (item) => (item.cartKey || getBaseDishId(item.dish)) === cartKey
       );
+
       if (existing) {
         return {
           ...state,
           items: state.items.map((item) =>
-            getDishId(item.dish) === targetId
-              ? { ...item, quantity: item.quantity + 1 }
+            (item.cartKey || getBaseDishId(item.dish)) === cartKey
+              ? { ...item, quantity: item.quantity + quantityToAdd }
               : item
           ),
         };
       }
+
       return {
         ...state,
         items: [
           ...state.items,
           {
-            dish: action.payload.dish,
-            quantity: 1,
-            restaurantId: action.payload.restaurantId,
-            restaurantName: action.payload.restaurantName,
+            cartKey,
+            dish: normalizedDish,
+            quantity: quantityToAdd,
+            restaurantId: restaurantId || dish.restaurantId || dish.restaurant?._id,
+            restaurantName:
+              restaurantName || dish.restaurantName || dish.restaurant?.name || "BiteBeam Kitchen",
           },
         ],
       };
     }
 
     case "REMOVE_ITEM": {
-      const targetId = String(action.payload.dishId || "");
+      const targetKey = String(action.payload.dishId || "");
       const existing = state.items.find(
-        (item) => getDishId(item.dish) === targetId
+        (item) =>
+          item.cartKey === targetKey || getBaseDishId(item.dish) === targetKey
       );
       if (existing && existing.quantity > 1) {
         return {
           ...state,
           items: state.items.map((item) =>
-            getDishId(item.dish) === targetId
+            item.cartKey === targetKey || getBaseDishId(item.dish) === targetKey
               ? { ...item, quantity: item.quantity - 1 }
               : item
           ),
@@ -53,25 +89,27 @@ const cartReducer = (state, action) => {
       return {
         ...state,
         items: state.items.filter(
-          (item) => getDishId(item.dish) !== targetId
+          (item) =>
+            item.cartKey !== targetKey && getBaseDishId(item.dish) !== targetKey
         ),
       };
     }
 
     case "UPDATE_QUANTITY": {
-      const targetId = String(action.payload.dishId || "");
+      const targetKey = String(action.payload.dishId || "");
       if (action.payload.quantity <= 0) {
         return {
           ...state,
           items: state.items.filter(
-            (item) => getDishId(item.dish) !== targetId
+            (item) =>
+              item.cartKey !== targetKey && getBaseDishId(item.dish) !== targetKey
           ),
         };
       }
       return {
         ...state,
         items: state.items.map((item) =>
-          getDishId(item.dish) === targetId
+          item.cartKey === targetKey || getBaseDishId(item.dish) === targetKey
             ? { ...item, quantity: action.payload.quantity }
             : item
         ),
@@ -86,12 +124,12 @@ const cartReducer = (state, action) => {
         id: `BB-${Date.now().toString(36).toUpperCase()}`,
         items: [...state.items],
         total: state.items.reduce(
-          (sum, item) => sum + item.dish.price * item.quantity,
+          (sum, item) => sum + Number(item.dish.price || 0) * item.quantity,
           0
         ),
         placedAt: new Date().toISOString(),
         status: "confirmed",
-        estimatedDelivery: "30-40 mins",
+        estimatedDelivery: "25-35 mins",
       };
       return {
         ...state,
@@ -121,7 +159,7 @@ export function CartProvider({ children }) {
   const totalPrice = useMemo(
     () =>
       state.items.reduce(
-        (sum, item) => sum + item.dish.price * item.quantity,
+        (sum, item) => sum + Number(item.dish.price || 0) * item.quantity,
         0
       ),
     [state.items]
@@ -129,14 +167,25 @@ export function CartProvider({ children }) {
 
   const getItemQuantity = (dishId) => {
     const targetId = String(dishId || "");
-    const item = state.items.find((item) => getDishId(item.dish) === targetId);
-    return item ? item.quantity : 0;
+    const matching = state.items.filter(
+      (item) =>
+        item.cartKey === targetId || getBaseDishId(item.dish) === targetId
+    );
+    return matching.reduce((sum, item) => sum + item.quantity, 0);
   };
 
-  const addItem = (dish, restaurantId, restaurantName) => {
+  const addItem = (dish, restaurantId, restaurantName, options = {}) => {
     dispatch({
       type: "ADD_ITEM",
-      payload: { dish, restaurantId, restaurantName },
+      payload: {
+        dish,
+        restaurantId,
+        restaurantName,
+        selectedPortion: options?.selectedPortion || null,
+        selectedAddOns: options?.selectedAddOns || [],
+        unitPrice: options?.unitPrice ?? null,
+        quantityToAdd: options?.quantity || 1,
+      },
     });
   };
 

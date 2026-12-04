@@ -1,168 +1,184 @@
-import React, { useRef, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronLeft, ChevronRight, X, Flame, Sparkles } from 'lucide-react';
+import React, { useState, useRef } from "react";
+import { motion } from "framer-motion";
+import { useNavigate } from "react-router-dom";
+import { ChevronLeft, ChevronRight, ArrowRight, Grid3X3, Layers } from "lucide-react";
+import { useMenu } from "../context/MenuContext";
 
-/* ── Category data with glassmorphic imagery ── */
-export const CATEGORY_DATA = [
-  { id: 'biryani',   name: 'Biryani',   emoji: '🍛', img: 'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?w=400&q=75', color: '#ff5722', glow: 'rgba(255,87,34,0.25)',   count: '48 dishes' },
-  { id: 'burger',    name: 'Burgers',   emoji: '🍔', img: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=400&q=75', color: '#ff9800', glow: 'rgba(255,152,0,0.25)',  count: '36 dishes' },
-  { id: 'pizza',     name: 'Pizza',     emoji: '🍕', img: 'https://images.unsplash.com/photo-1574071318508-1cdbab80d002?w=400&q=75', color: '#e91e63', glow: 'rgba(233,30,99,0.2)',   count: '29 dishes' },
-  { id: 'chinese',   name: 'Chinese',   emoji: '🍜', img: 'https://images.unsplash.com/photo-1569050467447-ce54b3bbc37d?w=400&q=75', color: '#ff5722', glow: 'rgba(255,87,34,0.2)',   count: '41 dishes' },
-  { id: 'seafood',   name: 'Seafood',   emoji: '🦐', img: 'https://images.unsplash.com/photo-1467003909585-2f8a72700288?w=400&q=75', color: '#00bcd4', glow: 'rgba(0,188,212,0.2)',   count: '22 dishes' },
-  { id: 'desserts',  name: 'Desserts',  emoji: '🍰', img: 'https://images.unsplash.com/photo-1551024601-bec78aea704b?w=400&q=75', color: '#e040fb', glow: 'rgba(224,64,251,0.2)',   count: '31 dishes' },
-  { id: 'shawarma',  name: 'Shawarma',  emoji: '🌯', img: 'https://images.unsplash.com/photo-1529006557810-274b9b2fc783?w=400&q=75', color: '#ff9800', glow: 'rgba(255,152,0,0.2)',  count: '18 dishes' },
-  { id: 'thali',     name: 'Thali',     emoji: '🥘', img: 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=400&q=75', color: '#4caf50', glow: 'rgba(76,175,80,0.2)',    count: '24 dishes' },
-  { id: 'rolls',     name: 'Rolls',     emoji: '🫔', img: 'https://images.unsplash.com/photo-1626700051175-6818013e1d4f?w=400&q=75', color: '#ff5722', glow: 'rgba(255,87,34,0.2)',   count: '19 dishes' },
-  { id: 'icecream',  name: 'Ice Cream', emoji: '🍦', img: 'https://images.unsplash.com/photo-1563805042-7684c019e1cb?w=400&q=75', color: '#40c4ff', glow: 'rgba(64,196,255,0.2)',   count: '15 dishes' },
-];
-
-export default function CategoryList({ activeCategory, onCategorySelect }) {
+export default function CategoryList({ onSelectCategory }) {
+  const { categories } = useMenu();
+  const [showAllGrid, setShowAllGrid] = useState(false);
   const scrollRef = useRef(null);
+  const navigate = useNavigate();
 
-  const scroll = (dir) => {
-    scrollRef.current?.scrollBy({ left: dir === 'left' ? -320 : 320, behavior: 'smooth' });
+  const handleCategoryClick = (cat) => {
+    if (onSelectCategory) {
+      onSelectCategory(cat);
+    } else {
+      navigate(`/category/${cat.slug}`);
+    }
+  };
+
+  const scrollByOffset = (dir) => {
+    if (!scrollRef.current) return;
+    scrollRef.current.scrollBy({ left: dir * 320, behavior: "smooth" });
   };
 
   return (
-    <div id="categories" className="relative w-full py-10"
-      style={{ background: '#09090b', borderTop: '1px solid rgba(255,255,255,0.04)', borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
-
-      {/* Header */}
-      <div className="px-4 sm:px-6 lg:px-8 xl:px-12 mb-7">
-        <div className="flex items-center justify-between">
+    <section
+      id="featured-categories"
+      className="py-14 sm:py-16 bg-[#0B0C0E] border-b border-white/[0.06]"
+    >
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10">
+        {/* Section Header */}
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
           <div>
-            <div className="flex items-center gap-2 mb-1">
-              <div className="w-7 h-7 rounded-lg flex items-center justify-center"
-                style={{ background: 'linear-gradient(135deg,#ff5722,#ff9800)' }}>
-                <Sparkles className="w-3.5 h-3.5 text-white" />
-              </div>
-              <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-                What's on your mind?
-              </h2>
-            </div>
-            <p className="text-sm text-slate-500 font-medium ml-9">
-              Tap a category to filter dishes instantly
+            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#C8A15A] mb-1.5">
+              Curated Collections
+            </p>
+            <h2 className="font-editorial text-2xl sm:text-3xl lg:text-4xl font-bold text-[#F5F2EB]">
+              Featured Categories
+            </h2>
+            <p className="text-xs sm:text-sm text-zinc-400 mt-1">
+              Click any category to explore variants, styles, and signature dishes
             </p>
           </div>
-          {activeCategory && (
-            <motion.button
-              initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }}
-              onClick={() => onCategorySelect(null)}
-              className="flex items-center gap-1.5 text-xs font-bold text-orange-400 px-3 py-1.5 rounded-full border border-orange-500/25 btn-press"
-              style={{ background: 'rgba(255,87,34,0.08)' }}
+
+          <div className="flex items-center gap-2.5">
+            {!showAllGrid && (
+              <div className="hidden sm:flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => scrollByOffset(-1)}
+                  className="w-9 h-9 rounded-full bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 flex items-center justify-center text-zinc-300 hover:text-[#E2BD75] transition"
+                  aria-label="Scroll categories left"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollByOffset(1)}
+                  className="w-9 h-9 rounded-full bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 flex items-center justify-center text-zinc-300 hover:text-[#E2BD75] transition"
+                  aria-label="Scroll categories right"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setShowAllGrid((prev) => !prev)}
+              className="btn-outline-gold px-4 py-2 text-xs font-semibold"
             >
-              <X className="w-3.5 h-3.5" /> Clear
-            </motion.button>
+              {showAllGrid ? (
+                <>
+                  <Layers className="w-3.5 h-3.5" />
+                  Carousel View
+                </>
+              ) : (
+                <>
+                  <Grid3X3 className="w-3.5 h-3.5" />
+                  View All Categories ({categories.length})
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Category Cards: Horizontal Carousel OR Expanded Responsive Grid */}
+        {showAllGrid ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+            {categories.map((cat, idx) => (
+              <CategoryCard
+                key={cat.slug}
+                cat={cat}
+                index={idx}
+                onClick={() => handleCategoryClick(cat)}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="relative">
+            <div
+              ref={scrollRef}
+              className="flex gap-5 overflow-x-auto scrollbar-hidden pb-2 snap-x snap-mandatory"
+            >
+              {categories.map((cat, idx) => (
+                <div
+                  key={cat.slug}
+                  className="min-w-[260px] sm:min-w-[290px] lg:min-w-[300px] snap-start flex-shrink-0"
+                >
+                  <CategoryCard
+                    cat={cat}
+                    index={idx}
+                    onClick={() => handleCategoryClick(cat)}
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function CategoryCard({ cat, index, onClick }) {
+  return (
+    <motion.button
+      type="button"
+      initial={{ opacity: 0, y: 16 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "-40px" }}
+      transition={{ duration: 0.35, delay: Math.min(index * 0.04, 0.25) }}
+      onClick={onClick}
+      className="luxury-card w-full rounded-2xl overflow-hidden text-left group flex flex-col"
+    >
+      {/* Food Photography matching reference aesthetic */}
+      <div className="relative h-44 w-full overflow-hidden bg-[#1B1E24]">
+        <img
+          src={cat.image}
+          alt={cat.name}
+          className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+          loading="lazy"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#14161B] via-black/25 to-transparent" />
+
+        <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-black/65 backdrop-blur-md border border-white/10 text-[11px] font-semibold text-[#E2BD75]">
+          {cat.dishCount || 0} {cat.dishCount === 1 ? "Dish" : "Dishes"}
+        </span>
+      </div>
+
+      {/* Text Content */}
+      <div className="p-4 flex-1 flex flex-col justify-between">
+        <div>
+          <h3 className="font-editorial text-lg font-bold text-[#F5F2EB] group-hover:text-[#E2BD75] transition-colors">
+            {cat.name}
+          </h3>
+          <p className="text-xs text-zinc-400 mt-0.5 line-clamp-1">
+            {cat.subtitle}
+          </p>
+
+          {/* Sub-category preview tags */}
+          {cat.subCategories?.length > 0 && (
+            <div className="flex flex-wrap gap-1 mt-3">
+              {cat.subCategories.slice(0, 3).map((sub) => (
+                <span
+                  key={sub}
+                  className="text-[10px] px-2 py-0.5 rounded-full bg-white/[0.04] border border-white/[0.08] text-zinc-300"
+                >
+                  {sub}
+                </span>
+              ))}
+            </div>
           )}
         </div>
-      </div>
 
-      {/* Scroll row */}
-      <div className="relative px-4 sm:px-6 lg:px-8 xl:px-12">
-        {/* Left arrow */}
-        <button onClick={() => scroll('left')}
-          className="absolute -left-1 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full hidden md:flex items-center justify-center btn-press"
-          style={{ background: 'rgba(17,17,19,0.9)', border: '1px solid rgba(255,255,255,0.08)', backdropFilter: 'blur(12px)', color: 'rgba(255,255,255,0.5)' }}
-          onMouseEnter={e => e.currentTarget.style.borderColor = 'rgba(255,87,34,0.4)'}
-          onMouseLeave={e => e.currentTarget.style.borderColor = 'rgba(255,255,255,0.08)'}
-        >
-          <ChevronLeft className="w-5 h-5" />
-        </button>
-
-        {/* Category cards row */}
-        <div ref={scrollRef} className="flex gap-4 overflow-x-auto hide-scrollbar pb-2">
-          {CATEGORY_DATA.map((cat, idx) => {
-            const isActive = activeCategory === cat.name;
-            return (
-              <motion.div
-                key={cat.id}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: idx * 0.04, duration: 0.5 }}
-                className={`flex-shrink-0 group cursor-pointer cat-card ${isActive ? 'active' : ''}`}
-                style={{ width: 160, minWidth: 160 }}
-                onClick={() => onCategorySelect(isActive ? null : cat.name)}
-                whileHover={{ y: -6 }}
-              >
-                {/* Food image */}
-                <div className="relative h-28 rounded-t-[22px] overflow-hidden">
-                  <img
-                    src={cat.img} alt={cat.name}
-                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-                  />
-                  {/* gradient overlay */}
-                  <div className="absolute inset-0" style={{ background: 'linear-gradient(to top, rgba(9,9,11,0.85) 0%, transparent 50%)' }} />
-
-                  {/* Active indicator */}
-                  {isActive && (
-                    <motion.div
-                      initial={{ scale: 0 }} animate={{ scale: 1 }}
-                      className="absolute top-2 right-2 w-5 h-5 rounded-full flex items-center justify-center"
-                      style={{ background: 'linear-gradient(135deg,#ff5722,#ff9800)', boxShadow: '0 0 10px rgba(255,87,34,0.6)' }}
-                    >
-                      <span className="text-white text-[10px] font-black">✓</span>
-                    </motion.div>
-                  )}
-
-                  {/* Glow on hover */}
-                  <div className="absolute inset-0 rounded-t-[22px] pointer-events-none transition-opacity duration-400"
-                    style={{ background: `radial-gradient(circle at 50% 100%, ${cat.glow} 0%, transparent 65%)`, opacity: isActive ? 1 : 0 }}
-                  />
-                </div>
-
-                {/* Info + Explore button */}
-                <div className="relative z-10 p-3">
-                  <div className="flex items-center gap-1.5 mb-1">
-                    <span className="text-lg">{cat.emoji}</span>
-                    <span className="text-sm font-bold text-white leading-tight">{cat.name}</span>
-                  </div>
-                  <p className="text-[10px] text-slate-500 mb-2.5">{cat.count}</p>
-
-                  {/* Explore / View button */}
-                  <motion.button
-                    whileHover={{ scale: 1.04 }}
-                    whileTap={{ scale: 0.95 }}
-                    className="w-full text-[11px] font-black uppercase tracking-wider py-1.5 rounded-xl transition-all duration-250"
-                    style={isActive
-                      ? { background: 'linear-gradient(135deg,#ff5722,#ff9800)', color: 'white', boxShadow: '0 4px 12px rgba(255,87,34,0.4)' }
-                      : { background: 'rgba(255,255,255,0.05)', color: 'rgba(255,255,255,0.6)', border: '1px solid rgba(255,255,255,0.08)' }
-                    }
-                    onClick={e => { e.stopPropagation(); onCategorySelect(isActive ? null : cat.name); }}
-                  >
-                    {isActive ? '✓ Viewing' : 'Explore →'}
-                  </motion.button>
-                </div>
-              </motion.div>
-            );
-          })}
+        <div className="mt-4 pt-3 border-t border-white/[0.06] flex items-center justify-between text-xs font-semibold text-[#C8A15A]">
+          <span>Explore {cat.name}</span>
+          <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
         </div>
-
-        {/* Right arrow */}
-        <button onClick={() => scroll('right')}
-          className="absolute -right-1 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full hidden md:flex items-center justify-center btn-press"
-          style={{ background: 'rgba(17,17,19,0.9)', border: '1px solid rgba(255,255,255,0.08)', backdropFilter: 'blur(12px)', color: 'rgba(255,255,255,0.5)' }}
-          onMouseEnter={e => e.currentTarget.style.borderColor = 'rgba(255,87,34,0.4)'}
-          onMouseLeave={e => e.currentTarget.style.borderColor = 'rgba(255,255,255,0.08)'}
-        >
-          <ChevronRight className="w-5 h-5" />
-        </button>
       </div>
-
-      {/* Active filter badge */}
-      <AnimatePresence>
-        {activeCategory && (
-          <motion.div
-            initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }}
-            className="mt-5 px-4 sm:px-6 lg:px-8 xl:px-12 flex items-center gap-3"
-          >
-            <Flame className="w-4 h-4 text-orange-400 fill-orange-400" />
-            <span className="text-sm font-semibold text-slate-300">
-              Showing <span className="text-orange-400 font-black">"{activeCategory}"</span> dishes below
-            </span>
-            <span className="h-px flex-1" style={{ background: 'linear-gradient(90deg,rgba(255,87,34,0.3),transparent)' }} />
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
+    </motion.button>
   );
 }

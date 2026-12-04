@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState, useEffect } from "react";
 
 const AuthContext = createContext(null);
 
-// Environment Variable ഉപയോഗിച്ച് Dynamic API URL സെറ്റ് ചെയ്യുന്നു
+// Dynamic API base URL configured from environment variables
 const BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 const API_URL = `${BASE_URL}/api`;
 

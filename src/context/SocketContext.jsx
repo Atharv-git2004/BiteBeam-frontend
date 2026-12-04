@@ -4,7 +4,7 @@ import { useAuth } from "./AuthContext";
 
 const SocketContext = createContext(null);
 
-// Environment Variable ഉപയോഗിച്ച് ഡൈനാമിക് സോക്കറ്റ് URL സെറ്റ് ചെയ്യുന്നു
+// Dynamic Socket.io URL configured from environment variables
 const SOCKET_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
 export function SocketProvider({ children }) {

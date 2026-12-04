@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
-import { Zap, Mail, Lock, Eye, EyeOff, AlertCircle } from "lucide-react";
+import { UtensilsCrossed, Mail, Lock, Eye, EyeOff, AlertCircle } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
 export default function LoginPage() {
@@ -14,7 +14,6 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  // If already logged in, redirect user based on their MongoDB role
   useEffect(() => {
     if (isAuthenticated && user) {
       if (user.role === "admin") navigate("/admin", { replace: true });
@@ -33,8 +32,6 @@ export default function LoginPage() {
     setLoading(true);
     try {
       const loggedInUser = await login(form.email, form.password);
-      
-      // Role-Based Redirection Post-Login based on MongoDB user.role
       if (loggedInUser?.role === "admin") {
         navigate("/admin", { replace: true });
       } else if (loggedInUser?.role === "seller") {
@@ -42,8 +39,13 @@ export default function LoginPage() {
       } else if (loggedInUser?.role === "delivery") {
         navigate("/delivery/dashboard", { replace: true });
       } else {
-        // Standard user: redirect to main User Page/Home Page or customer destination
-        const destination = (from && !from.startsWith("/admin") && !from.startsWith("/seller") && !from.startsWith("/delivery")) ? from : "/";
+        const destination =
+          from &&
+          !from.startsWith("/admin") &&
+          !from.startsWith("/seller") &&
+          !from.startsWith("/delivery")
+            ? from
+            : "/";
         navigate(destination, { replace: true });
       }
     } catch (err) {
@@ -54,41 +56,40 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4 py-12">
+    <div className="min-h-[85vh] bg-[#0B0C0E] flex items-center justify-center px-4 py-12">
       <div className="max-w-md w-full space-y-8">
-        {/* Logo */}
         <div className="text-center">
-          <Link to="/" className="inline-flex items-center gap-2 justify-center">
-            <div className="bg-gradient-to-tr from-[#004B49] to-[#005C5E] p-2.5 rounded-2xl shadow-md shadow-[#004B49]/20">
-              <Zap className="h-7 w-7 text-white" fill="currentColor" />
+          <Link to="/" className="inline-flex items-center gap-2.5 justify-center">
+            <div className="w-10 h-10 rounded-xl bg-[#C8A15A]/15 border border-[#C8A15A]/40 flex items-center justify-center text-[#E2BD75]">
+              <UtensilsCrossed className="h-5 w-5" />
             </div>
-            <span className="text-3xl font-black text-gray-900">
-              Bite<span className="text-[#005C5E]">Beam</span>
+            <span className="font-editorial text-3xl font-bold text-gradient-gold">
+              BiteBeam
             </span>
           </Link>
-          <h2 className="mt-6 text-2xl font-black text-gray-900">Welcome back</h2>
-          <p className="mt-2 text-sm text-gray-500">
-            Sign in to your account with your email and password
+          <h2 className="mt-5 font-editorial text-2xl font-bold text-[#F5F2EB]">
+            Welcome Back
+          </h2>
+          <p className="mt-1.5 text-sm text-zinc-400">
+            Sign in to access curated dining, orders, or partner portals
           </p>
         </div>
 
-        {/* Card */}
-        <div className="bg-white rounded-3xl shadow-xl p-8 space-y-6">
+        <div className="rounded-3xl bg-[#13151A] border border-white/10 shadow-2xl p-8 space-y-6">
           {error && (
-            <div className="flex items-center gap-2 bg-red-50 border border-red-200 text-red-600 text-sm p-3 rounded-xl">
-              <AlertCircle className="w-4 h-4 flex-shrink-0" />
+            <div className="flex items-center gap-2 bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs p-3 rounded-xl">
+              <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{error}</span>
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-5">
-            {/* Email */}
+          <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1.5">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
                 Email Address
               </label>
               <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
                 <input
                   name="email"
                   type="email"
@@ -96,18 +97,17 @@ export default function LoginPage() {
                   value={form.email}
                   onChange={handleChange}
                   placeholder="you@example.com"
-                  className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#005C5E] focus:border-transparent transition"
+                  className="w-full pl-10 pr-4 py-3 rounded-xl bg-white/[0.04] border border-white/10 text-sm text-[#F5F2EB] placeholder-zinc-500 focus:outline-none focus:border-[#C8A15A]"
                 />
               </div>
             </div>
 
-            {/* Password */}
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1.5">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
                 Password
               </label>
               <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
                 <input
                   name="password"
                   type={showPassword ? "text" : "password"}
@@ -115,76 +115,54 @@ export default function LoginPage() {
                   value={form.password}
                   onChange={handleChange}
                   placeholder="Enter your password"
-                  className="w-full pl-10 pr-10 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#005C5E] focus:border-transparent transition"
+                  className="w-full pl-10 pr-10 py-3 rounded-xl bg-white/[0.04] border border-white/10 text-sm text-[#F5F2EB] placeholder-zinc-500 focus:outline-none focus:border-[#C8A15A]"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white"
                 >
-                  {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
             </div>
 
-            {/* Submit */}
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-[#004B49] hover:bg-[#003837] disabled:opacity-60 text-white font-bold py-3 px-6 rounded-xl transition-all shadow-md hover:shadow-lg active:scale-[0.98]"
+              className="w-full btn-gold py-3 text-sm font-bold disabled:opacity-60"
             >
-              {loading ? (
-                <span className="flex items-center justify-center gap-2">
-                  <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  Signing in...
-                </span>
-              ) : (
-                "Sign In"
-              )}
+              {loading ? "Signing in..." : "Sign In"}
             </button>
           </form>
 
-          {/* Quick Demo Fill Buttons for Testing */}
           <div className="pt-2">
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2 text-center">
-              Quick Demo Fill (Instant Test)
+            <p className="text-[11px] font-semibold text-zinc-500 uppercase tracking-wider mb-2.5 text-center">
+              Quick Demo Access
             </p>
             <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => setForm({ email: "customer@bitebeam.com", password: "password123" })}
-                className="text-xs py-2 px-3 bg-teal-50 hover:bg-teal-100 text-[#004B49] font-medium rounded-lg border border-teal-200 transition text-center"
-              >
-                👤 Customer
-              </button>
-              <button
-                type="button"
-                onClick={() => setForm({ email: "delivery@bitebeam.com", password: "password123" })}
-                className="text-xs py-2 px-3 bg-cyan-50 hover:bg-cyan-100 text-[#005C5E] font-medium rounded-lg border border-cyan-200 transition text-center"
-              >
-                🛵 Delivery Partner
-              </button>
-              <button
-                type="button"
-                onClick={() => setForm({ email: "seller@bitebeam.com", password: "password123" })}
-                className="text-xs py-2 px-3 bg-amber-50 hover:bg-amber-100 text-amber-800 font-medium rounded-lg border border-amber-200 transition text-center"
-              >
-                🏪 Restaurant Seller
-              </button>
-              <button
-                type="button"
-                onClick={() => setForm({ email: "admin@bitebeam.com", password: "password123" })}
-                className="text-xs py-2 px-3 bg-purple-50 hover:bg-purple-100 text-purple-800 font-medium rounded-lg border border-purple-200 transition text-center"
-              >
-                👑 Admin
-              </button>
+              {[
+                { label: "Customer", email: "customer@bitebeam.com" },
+                { label: "Seller Portal", email: "seller@bitebeam.com" },
+                { label: "Delivery Hub", email: "delivery@bitebeam.com" },
+                { label: "Platform Admin", email: "admin@bitebeam.com" },
+              ].map((demo) => (
+                <button
+                  key={demo.email}
+                  type="button"
+                  onClick={() => setForm({ email: demo.email, password: "password123" })}
+                  className="text-xs py-2 px-3 rounded-xl bg-white/[0.04] hover:bg-[#C8A15A]/15 border border-white/10 hover:border-[#C8A15A]/40 text-zinc-300 hover:text-[#E2BD75] font-medium transition"
+                >
+                  {demo.label}
+                </button>
+              ))}
             </div>
           </div>
 
-          <p className="text-center text-sm text-gray-500 pt-2 border-t border-gray-100">
-            Don't have an account?{" "}
-            <Link to="/register" className="text-[#005C5E] font-bold hover:underline">
-              Sign up
+          <p className="text-center text-xs text-zinc-400 pt-3 border-t border-white/[0.08]">
+            Do not have an account?{" "}
+            <Link to="/register" className="text-[#E2BD75] font-semibold hover:underline">
+              Create account
             </Link>
           </p>
         </div>
