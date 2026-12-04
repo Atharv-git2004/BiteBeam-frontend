@@ -1,37 +1,55 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import {
   sanitizeImageUrl,
   getCategoryFallbackImage,
   createCulinarySvgFallback,
 } from "../utils/imageFallback";
 
-export default function SafeFoodImage({
+function SafeFoodImage({
   src,
   alt = "Dish image",
   category = "",
   className = "",
   loading = "lazy",
+  decoding = "async",
+  fetchPriority,
   onLoadStatusChange,
 }) {
-  const initialSrc = sanitizeImageUrl(src, category);
-  const categoryFallback = getCategoryFallbackImage(category);
-  const svgFallback = createCulinarySvgFallback(alt, category);
+  const initialSrc = useMemo(
+    () => sanitizeImageUrl(src, category),
+    [src, category]
+  );
+  const fallbackSrc = useMemo(
+    () => getCategoryFallbackImage(category),
+    [category]
+  );
+  const svgFallback = useMemo(
+    () => createCulinarySvgFallback(alt, category),
+    [alt, category]
+  );
 
   const [currentSrc, setCurrentSrc] = useState(initialSrc);
-  const [tier, setTier] = useState(0);
+  const [hasError, setHasError] = useState(false);
 
   useEffect(() => {
-    setCurrentSrc(sanitizeImageUrl(src, category));
-    setTier(0);
-  }, [src, category]);
+    setCurrentSrc(initialSrc);
+    setHasError(false);
+  }, [initialSrc]);
 
   const handleError = () => {
-    if (tier === 0 && currentSrc !== categoryFallback) {
-      setTier(1);
-      setCurrentSrc(categoryFallback);
+    if (hasError) {
+      // Final guaranteed local SVG fallback; never retry external URLs
+      if (currentSrc !== svgFallback) {
+        setCurrentSrc(svgFallback);
+      }
+      return;
+    }
+
+    setHasError(true);
+    if (currentSrc !== fallbackSrc) {
+      setCurrentSrc(fallbackSrc);
       onLoadStatusChange?.("fallback");
-    } else if (tier <= 1) {
-      setTier(2);
+    } else {
       setCurrentSrc(svgFallback);
       onLoadStatusChange?.("svg-fallback");
     }
@@ -42,11 +60,15 @@ export default function SafeFoodImage({
       src={currentSrc}
       alt={alt}
       loading={loading}
+      decoding={decoding}
+      fetchPriority={fetchPriority}
       onError={handleError}
       onLoad={() => {
-        if (tier === 0) onLoadStatusChange?.("ok");
+        if (!hasError) onLoadStatusChange?.("ok");
       }}
       className={className}
     />
   );
 }
+
+export default React.memo(SafeFoodImage);

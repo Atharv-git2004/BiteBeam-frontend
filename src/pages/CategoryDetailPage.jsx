@@ -1,12 +1,12 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useDeferredValue, useCallback } from "react";
 import { useParams, useSearchParams, Link, useNavigate } from "react-router-dom";
-import { motion } from "framer-motion";
 import {
-  ArrowLeft, Search, X, SlidersHorizontal, Flame, Utensils, ChevronRight,
+  ArrowLeft, Search, X, SlidersHorizontal, Flame, Utensils, ChevronRight, ChevronDown,
 } from "lucide-react";
 import { useMenu, slugifyCategory } from "../context/MenuContext";
 import DishCard from "../components/DishCard";
 import DishDetailModal from "../components/DishDetailModal";
+import SafeFoodImage from "../components/SafeFoodImage";
 
 const DIETARY_OPTIONS = ["All", "Veg", "Non-Veg", "Egg"];
 const SPICE_OPTIONS = ["All", "Mild", "Medium", "Spicy"];
@@ -16,6 +16,7 @@ const SORT_OPTIONS = [
   { id: "price-asc", label: "Price: Low to High" },
   { id: "price-desc", label: "Price: High to Low" },
 ];
+const PAGE_SIZE = 12;
 
 export default function CategoryDetailPage() {
   const { categorySlug } = useParams();
@@ -32,15 +33,24 @@ export default function CategoryDetailPage() {
   const [spiceFilter, setSpiceFilter] = useState("All");
   const [sortBy, setSortBy] = useState("recommended");
   const [searchQuery, setSearchQuery] = useState("");
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [inspectedDish, setInspectedDish] = useState(null);
 
-  // Reset sub-filters when changing top-level category
+  const deferredSearch = useDeferredValue(searchQuery);
+
+  // Reset sub-filters & pagination when changing category
   useEffect(() => {
     setSelectedSubCategory("All");
     setDietaryFilter("All");
     setSpiceFilter("All");
     setSearchQuery("");
+    setVisibleCount(PAGE_SIZE);
   }, [resolvedSlug]);
+
+  // Reset pagination when filter state changes
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [selectedSubCategory, dietaryFilter, spiceFilter, sortBy, deferredSearch]);
 
   // Auto-open DishDetailModal if ?dish=<id> is in URL
   useEffect(() => {
@@ -55,16 +65,19 @@ export default function CategoryDetailPage() {
     }
   }, [searchParams, dishes]);
 
-  const closeModal = () => {
+  const closeModal = useCallback(() => {
     setInspectedDish(null);
     if (searchParams.get("dish")) {
       const next = new URLSearchParams(searchParams);
       next.delete("dish");
       setSearchParams(next, { replace: true });
     }
-  };
+  }, [searchParams, setSearchParams]);
 
-  // Base dishes for this category (or all dishes on /menu)
+  const handleViewDetails = useCallback((dish) => {
+    setInspectedDish(dish);
+  }, []);
+
   const categoryDishes = useMemo(() => {
     if (isAllMenu) return dishes;
     if (activeCategoryObj) {
@@ -73,7 +86,6 @@ export default function CategoryDetailPage() {
     return getDishesByCategory(resolvedSlug);
   }, [isAllMenu, activeCategoryObj, resolvedSlug, dishes, getDishesByCategory]);
 
-  // Available sub-categories for drill-down pills
   const subCategories = useMemo(() => {
     const set = new Set(activeCategoryObj?.subCategories || []);
     categoryDishes.forEach((d) => {
@@ -82,9 +94,8 @@ export default function CategoryDetailPage() {
     return ["All", ...Array.from(set)];
   }, [activeCategoryObj, categoryDishes]);
 
-  // Apply sub-category, dietary, spice, search, and sort filters
   const filteredDishes = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = deferredSearch.trim().toLowerCase();
 
     const list = categoryDishes.filter((d) => {
       if (
@@ -111,6 +122,7 @@ export default function CategoryDetailPage() {
           d.name,
           d.subCategory,
           d.style,
+          d.shortDescription,
           d.description,
           d.restaurantName,
           d.category,
@@ -134,15 +146,23 @@ export default function CategoryDetailPage() {
       return [...list].sort((a, b) => Number(b.rating || 0) - Number(a.rating || 0));
     }
     return [...list].sort((a, b) => (b.isBestseller ? 1 : 0) - (a.isBestseller ? 1 : 0));
-  }, [categoryDishes, selectedSubCategory, dietaryFilter, spiceFilter, searchQuery, sortBy]);
+  }, [categoryDishes, selectedSubCategory, dietaryFilter, spiceFilter, deferredSearch, sortBy]);
 
-  const resetFilters = () => {
+  const visibleDishes = useMemo(
+    () => filteredDishes.slice(0, visibleCount),
+    [filteredDishes, visibleCount]
+  );
+
+  const remainingCount = Math.max(0, filteredDishes.length - visibleDishes.length);
+
+  const resetFilters = useCallback(() => {
     setSelectedSubCategory("All");
     setDietaryFilter("All");
     setSpiceFilter("All");
     setSearchQuery("");
     setSortBy("recommended");
-  };
+    setVisibleCount(PAGE_SIZE);
+  }, []);
 
   const heroTitle = isAllMenu
     ? "Explore Our Full Menu"
@@ -153,16 +173,18 @@ export default function CategoryDetailPage() {
       `Explore curated ${heroTitle} selections and variants prepared by top partner kitchens.`;
   const heroImage =
     activeCategoryObj?.image ||
-    "https://images.unsplash.com/photo-1589302168068-964664d93cb0?auto=format&fit=crop&w=1600&q=85";
+    "https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=1600&q=85";
 
   return (
     <div className="min-h-screen bg-[#0B0C0E] text-[#F5F2EB] pb-20">
       {/* Category Hero Banner */}
       <section className="relative overflow-hidden border-b border-white/[0.08]">
         <div className="absolute inset-0">
-          <img
+          <SafeFoodImage
             src={heroImage}
             alt={heroTitle}
+            category={heroTitle}
+            loading="eager"
             className="w-full h-full object-cover opacity-35"
           />
           <div
@@ -176,7 +198,6 @@ export default function CategoryDetailPage() {
         </div>
 
         <div className="relative z-10 max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-10 sm:py-14">
-          {/* Breadcrumb */}
           <div className="flex items-center gap-2 text-xs text-zinc-400 mb-5">
             <Link to="/" className="hover:text-[#E2BD75] transition-colors flex items-center gap-1">
               <ArrowLeft className="w-3.5 h-3.5" />
@@ -211,14 +232,14 @@ export default function CategoryDetailPage() {
         </div>
       </section>
 
-      {/* Top Category Switcher Strip */}
-      <div className="sticky top-16 z-30 bg-[#0F1115]/95 backdrop-blur-xl border-b border-white/[0.08]">
+      {/* Sticky Category Switcher */}
+      <div className="sticky top-16 z-30 bg-[#0F1115]/95 border-b border-white/[0.08]">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-3">
           <div className="flex items-center gap-2 overflow-x-auto scrollbar-hidden">
             <button
               type="button"
               onClick={() => navigate("/menu")}
-              className={`shrink-0 px-4 py-1.5 rounded-full text-xs font-semibold transition ${
+              className={`shrink-0 px-4 py-1.5 rounded-full text-xs font-semibold transition-colors ${
                 isAllMenu
                   ? "bg-[#C8A15A] text-[#0B0C0E]"
                   : "bg-white/[0.04] border border-white/10 text-zinc-300 hover:border-[#C8A15A]/40"
@@ -236,7 +257,7 @@ export default function CategoryDetailPage() {
                   key={cat.slug}
                   type="button"
                   onClick={() => navigate(`/category/${cat.slug}`)}
-                  className={`shrink-0 px-4 py-1.5 rounded-full text-xs font-semibold transition ${
+                  className={`shrink-0 px-4 py-1.5 rounded-full text-xs font-semibold transition-colors ${
                     active
                       ? "bg-[#C8A15A] text-[#0B0C0E]"
                       : "bg-white/[0.04] border border-white/10 text-zinc-300 hover:border-[#C8A15A]/40"
@@ -252,7 +273,6 @@ export default function CategoryDetailPage() {
 
       {/* Main Content & Filters */}
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-8 space-y-6">
-        {/* Sub-Category / Variant Pills (e.g., Chicken Biriyani, Mutton Biriyani, Beef Biriyani) */}
         {subCategories.length > 1 && (
           <div className="space-y-2.5">
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#C8A15A]">
@@ -273,7 +293,7 @@ export default function CategoryDetailPage() {
                     key={sub}
                     type="button"
                     onClick={() => setSelectedSubCategory(sub)}
-                    className={`px-4 py-2 rounded-xl text-xs font-semibold border transition ${
+                    className={`px-4 py-2 rounded-xl text-xs font-semibold border transition-colors ${
                       active
                         ? "bg-[#C8A15A]/15 border-[#C8A15A] text-[#E2BD75]"
                         : "bg-[#14161B] border-white/10 text-zinc-300 hover:border-white/25"
@@ -289,7 +309,6 @@ export default function CategoryDetailPage() {
 
         {/* Search + Dietary + Spice + Sort Bar */}
         <div className="p-4 rounded-2xl bg-[#13151A] border border-white/[0.08] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          {/* Search Input */}
           <div className="relative flex-1 max-w-md">
             <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
@@ -311,14 +330,13 @@ export default function CategoryDetailPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            {/* Dietary Pills */}
             <div className="flex items-center gap-1 bg-white/[0.03] border border-white/10 rounded-xl p-1">
               {DIETARY_OPTIONS.map((opt) => (
                 <button
                   key={opt}
                   type="button"
                   onClick={() => setDietaryFilter(opt)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                     dietaryFilter === opt
                       ? "bg-[#C8A15A] text-[#0B0C0E]"
                       : "text-zinc-400 hover:text-white"
@@ -329,7 +347,6 @@ export default function CategoryDetailPage() {
               ))}
             </div>
 
-            {/* Spice Filter */}
             <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.03] border border-white/10 text-xs">
               <Flame className="w-3.5 h-3.5 text-[#C8A15A]" />
               <select
@@ -345,7 +362,6 @@ export default function CategoryDetailPage() {
               </select>
             </div>
 
-            {/* Sort Select */}
             <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.03] border border-white/10 text-xs">
               <SlidersHorizontal className="w-3.5 h-3.5 text-[#C8A15A]" />
               <select
@@ -363,10 +379,11 @@ export default function CategoryDetailPage() {
           </div>
         </div>
 
-        {/* Results Count */}
+        {/* Results Summary */}
         <div className="flex items-center justify-between text-xs text-zinc-400">
           <span>
-            Showing <strong className="text-[#F5F2EB]">{filteredDishes.length}</strong>{" "}
+            Showing <strong className="text-[#F5F2EB]">{visibleDishes.length}</strong> of{" "}
+            <strong className="text-[#F5F2EB]">{filteredDishes.length}</strong>{" "}
             {filteredDishes.length === 1 ? "dish" : "dishes"}
             {selectedSubCategory !== "All" ? ` under ${selectedSubCategory}` : ""}
           </span>
@@ -384,7 +401,7 @@ export default function CategoryDetailPage() {
           )}
         </div>
 
-        {/* Dishes Grid */}
+        {/* Dishes Grid (No Framer layout overhead; paginated for smooth 60fps scroll) */}
         {loading && dishes.length === 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
             {Array.from({ length: 8 }).map((_, i) => (
@@ -401,21 +418,33 @@ export default function CategoryDetailPage() {
               </div>
             ))}
           </div>
-        ) : filteredDishes.length > 0 ? (
-          <motion.div
-            layout
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5"
-          >
-            {filteredDishes.map((dish) => (
-              <DishCard
-                key={dish._id || dish.id}
-                dish={dish}
-                restaurantId={dish.restaurantId}
-                restaurantName={dish.restaurantName}
-                onViewDetails={(d) => setInspectedDish(d)}
-              />
-            ))}
-          </motion.div>
+        ) : visibleDishes.length > 0 ? (
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+              {visibleDishes.map((dish) => (
+                <DishCard
+                  key={dish._id || dish.id}
+                  dish={dish}
+                  restaurantId={dish.restaurantId}
+                  restaurantName={dish.restaurantName}
+                  onViewDetails={handleViewDetails}
+                />
+              ))}
+            </div>
+
+            {remainingCount > 0 && (
+              <div className="pt-4 flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
+                  className="btn-outline-gold px-7 py-3 text-xs sm:text-sm font-semibold"
+                >
+                  Show More Recipes ({remainingCount} remaining)
+                  <ChevronDown className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+          </>
         ) : (
           <div className="py-16 px-4 text-center rounded-3xl bg-[#13151A] border border-dashed border-white/15">
             <Utensils className="w-10 h-10 text-[#C8A15A] mx-auto mb-3 opacity-80" />
@@ -437,7 +466,7 @@ export default function CategoryDetailPage() {
         )}
       </div>
 
-      {/* Dish Details Inspector Modal */}
+      {/* Dish Details Modal */}
       {inspectedDish && (
         <DishDetailModal dish={inspectedDish} onClose={closeModal} />
       )}

@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { useCart } from "../context/CartContext";
 import { useAuth } from "../context/AuthContext";
+import SafeFoodImage from "../components/SafeFoodImage";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
@@ -276,9 +277,10 @@ export default function CartPage() {
                         className="flex flex-wrap sm:flex-nowrap items-center gap-4 pb-4 border-b border-white/[0.06] last:border-0 last:pb-0"
                       >
                         <div className="w-16 h-16 rounded-2xl overflow-hidden bg-zinc-900 shrink-0">
-                          <img
+                          <SafeFoodImage
                             src={item.dish.image}
                             alt={item.dish.name}
+                            category={item.dish.category}
                             className="w-full h-full object-cover"
                           />
                         </div>

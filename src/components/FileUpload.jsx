@@ -1,6 +1,7 @@
 import React, { useState, useRef } from "react";
 import { Upload, X, Check, Loader2, AlertCircle } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { createCulinarySvgFallback } from "../utils/imageFallback";
 
 const API_URL = `${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api`;
 
@@ -138,6 +139,11 @@ export default function FileUpload({
               <img
                 src={preview}
                 alt="Uploaded preview"
+                onError={(e) => {
+                  e.currentTarget.onerror = null;
+                  e.currentTarget.src = createCulinarySvgFallback("Image Preview", "Check URL");
+                  setError("Preview URL failed to load — showing fallback artwork.");
+                }}
                 className="w-full h-full object-cover"
               />
             </div>

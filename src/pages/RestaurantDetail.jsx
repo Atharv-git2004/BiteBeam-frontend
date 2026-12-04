@@ -3,6 +3,7 @@ import { useParams, Link } from "react-router-dom";
 import { ArrowLeft, Star, Clock, ChevronRight, Utensils, AlertCircle, MapPin } from "lucide-react";
 import DishCard from "../components/DishCard";
 import DishDetailModal from "../components/DishDetailModal";
+import SafeFoodImage from "../components/SafeFoodImage";
 import { useCart } from "../context/CartContext";
 import { useMenu } from "../context/MenuContext";
 
@@ -115,13 +116,11 @@ export default function RestaurantDetail() {
     <div className="bg-[#0B0C0E] min-h-screen pb-24">
       {/* HERO HEADER */}
       <div className="relative h-72 md:h-80 w-full bg-zinc-900 border-b border-white/10">
-        <img
+        <SafeFoodImage
           src={restaurant.image || defaultImage}
           alt={restaurant.name}
-          onError={(e) => {
-            e.target.onerror = null;
-            e.target.src = defaultImage;
-          }}
+          category={tagsList[0] || "Biriyani"}
+          loading="eager"
           className="w-full h-full object-cover opacity-55"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[#0B0C0E] via-[#0B0C0E]/55 to-black/30" />

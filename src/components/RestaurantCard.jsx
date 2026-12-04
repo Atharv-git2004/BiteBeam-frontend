@@ -1,9 +1,9 @@
 import React from "react";
-import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
-import { Star, Clock, MapPin, ChefHat, ArrowUpRight } from "lucide-react";
+import { Star, Clock, MapPin, ArrowUpRight } from "lucide-react";
+import SafeFoodImage from "./SafeFoodImage";
 
-export default function RestaurantCard({ restaurant }) {
+function RestaurantCard({ restaurant }) {
   const isTrending =
     restaurant.isTrending ||
     restaurant.featured ||
@@ -24,25 +24,15 @@ export default function RestaurantCard({ restaurant }) {
       to={`/restaurant/${restaurant._id || restaurant.id}`}
       className="block focus:outline-none h-full"
     >
-      <motion.div
-        whileHover={{ y: -4 }}
-        transition={{ duration: 0.25 }}
-        className="luxury-card rounded-2xl overflow-hidden h-full flex flex-col justify-between group"
-      >
+      <div className="luxury-card card-contain rounded-2xl overflow-hidden h-full flex flex-col justify-between group">
         <div>
           <div className="relative h-44 w-full overflow-hidden bg-[#1B1E24]">
-            {restaurant.image ? (
-              <img
-                src={restaurant.image}
-                alt={restaurant.name}
-                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                loading="lazy"
-              />
-            ) : (
-              <div className="w-full h-full flex items-center justify-center text-zinc-600">
-                <ChefHat className="w-10 h-10" />
-              </div>
-            )}
+            <SafeFoodImage
+              src={restaurant.image}
+              alt={restaurant.name}
+              category={tags[0] || "Biriyani"}
+              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+            />
             <div className="absolute inset-0 bg-gradient-to-t from-[#14161B] via-black/25 to-transparent" />
 
             {isTrending && (
@@ -51,7 +41,7 @@ export default function RestaurantCard({ restaurant }) {
               </span>
             )}
 
-            <span className="absolute bottom-3 left-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/65 backdrop-blur-md border border-white/10 text-xs font-bold text-[#E2BD75]">
+            <span className="absolute bottom-3 left-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/80 border border-white/10 text-xs font-bold text-[#E2BD75]">
               <Star className="w-3.5 h-3.5 fill-[#E2BD75] text-[#E2BD75]" />
               {rating}
               {restaurant.reviewCount && (
@@ -101,7 +91,9 @@ export default function RestaurantCard({ restaurant }) {
             Min. <strong className="text-[#F5F2EB]">₹{minOrder}</strong>
           </span>
         </div>
-      </motion.div>
+      </div>
     </Link>
   );
 }
+
+export default React.memo(RestaurantCard);

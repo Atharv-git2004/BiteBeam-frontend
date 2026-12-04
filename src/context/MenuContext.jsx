@@ -1,17 +1,25 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from "react";
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useCallback,
+  useMemo,
+} from "react";
 import {
   DEFAULT_CATEGORIES,
   INITIAL_DISHES,
   restaurants as MOCK_RESTAURANTS,
 } from "../data/mockData";
+import { sanitizeImageUrl } from "../utils/imageFallback";
 
 const MenuContext = createContext(null);
 
 const API_URL = `${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api`;
-const STORAGE_CUSTOM_CATEGORIES = "bitebeam_custom_categories_v1";
-const STORAGE_CUSTOM_DISHES = "bitebeam_custom_dishes_v1";
-const STORAGE_UPDATED_DISHES = "bitebeam_updated_dishes_v1";
-const STORAGE_DELETED_DISH_IDS = "bitebeam_deleted_dish_ids_v1";
+const STORAGE_CUSTOM_CATEGORIES = "bitebeam_custom_categories_v2";
+const STORAGE_CUSTOM_DISHES = "bitebeam_custom_dishes_v2";
+const STORAGE_UPDATED_DISHES = "bitebeam_updated_dishes_v2";
+const STORAGE_DELETED_DISH_IDS = "bitebeam_deleted_dish_ids_v2";
 
 export function slugifyCategory(name = "") {
   return String(name)
@@ -22,10 +30,39 @@ export function slugifyCategory(name = "") {
     .replace(/(^-|-$)/g, "");
 }
 
+function normalizeListField(val) {
+  if (Array.isArray(val)) return val.map((v) => String(v).trim()).filter(Boolean);
+  if (typeof val === "string" && val.trim()) {
+    return val
+      .split(/\r?\n|,/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }
+  return [];
+}
+
 function normalizeDish(raw) {
   const categoryName = raw.category?.trim() || "Specialties";
   const dietaryType =
     raw.dietaryType || (raw.isVeg === false ? "Non-Veg" : "Veg");
+  const normalizedInstructions =
+    Array.isArray(raw.instructions) && raw.instructions.length > 0
+      ? raw.instructions
+      : Array.isArray(raw.steps) && raw.steps.length > 0
+      ? raw.steps
+      : typeof raw.instructions === "string" && raw.instructions.trim()
+      ? raw.instructions.split(/\r?\n/).map((s) => s.trim()).filter(Boolean)
+      : [
+          "Prepare and measure all fresh ingredients, whole spices, and herbs.",
+          "Cook slowly using traditional culinary technique until aromatic and tender.",
+          "Garnish cleanly and serve hot with matching accompaniments.",
+        ];
+
+  const resolvedDesc =
+    raw.description?.trim() ||
+    raw.shortDescription?.trim() ||
+    "Freshly prepared with curated spices and prime ingredients.";
+
   return {
     ...raw,
     id: raw._id || raw.id,
@@ -35,23 +72,24 @@ function normalizeDish(raw) {
     subCategory: raw.subCategory?.trim() || "",
     style: raw.style?.trim() || "",
     spiceLevel: raw.spiceLevel || "Medium",
-    prepTime: raw.prepTime || "25 mins",
+    prepTime: raw.prepTime || "15 mins",
+    cookTime: raw.cookTime || "20 mins",
+    servings: raw.servings || "1-2 Servings",
     portionSize: raw.portionSize || "Standard",
     dietaryType,
     isVeg: dietaryType === "Veg",
     isAvailable: raw.isAvailable !== undefined ? raw.isAvailable : true,
-    rating: raw.rating || 4.6,
+    rating: raw.rating || 4.7,
     price: Number(raw.price || 0),
-    ingredients: Array.isArray(raw.ingredients)
-      ? raw.ingredients
-      : typeof raw.ingredients === "string" && raw.ingredients.trim()
-      ? raw.ingredients.split(",").map((s) => s.trim()).filter(Boolean)
-      : [],
-    allergens: Array.isArray(raw.allergens)
-      ? raw.allergens
-      : typeof raw.allergens === "string" && raw.allergens.trim()
-      ? raw.allergens.split(",").map((s) => s.trim()).filter(Boolean)
-      : [],
+    shortDescription: raw.shortDescription?.trim() || resolvedDesc,
+    description: resolvedDesc,
+    image: sanitizeImageUrl(raw.image, categoryName),
+    ingredients: normalizeListField(raw.ingredients),
+    instructions: normalizedInstructions,
+    steps: normalizedInstructions,
+    allergens: normalizeListField(raw.allergens),
+    tags: normalizeListField(raw.tags),
+    nutrition: raw.nutrition || null,
     portions: Array.isArray(raw.portions) ? raw.portions : [],
     addOns: Array.isArray(raw.addOns) ? raw.addOns : [],
     restaurantId: raw.restaurant?._id || raw.restaurantId || raw.restaurant,
@@ -87,7 +125,6 @@ export function MenuProvider({ children }) {
     readStorage(STORAGE_DELETED_DISH_IDS, [])
   );
 
-  // Sync catalog with live backend if available
   const refreshCatalog = useCallback(async () => {
     setLoading(true);
     try {
@@ -107,8 +144,12 @@ export function MenuProvider({ children }) {
         const rData = await restRes.value.json();
         if (Array.isArray(rData) && rData.length > 0) {
           const seen = new Set(rData.map((r) => String(r._id || r.id)));
+          const sanitizedBackendRests = rData.map((r) => ({
+            ...r,
+            image: sanitizeImageUrl(r.image, r.tags?.[0] || "Biriyani"),
+          }));
           const combinedRests = [
-            ...rData,
+            ...sanitizedBackendRests,
             ...MOCK_RESTAURANTS.filter((mr) => !seen.has(String(mr.id))),
           ];
           setRestaurants(combinedRests);
@@ -125,10 +166,12 @@ export function MenuProvider({ children }) {
     refreshCatalog();
   }, [refreshCatalog]);
 
-  // Persist local seller updates so storefront reflects changes immediately across reloads
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_CUSTOM_CATEGORIES, JSON.stringify(customCategories));
+      localStorage.setItem(
+        STORAGE_CUSTOM_CATEGORIES,
+        JSON.stringify(customCategories)
+      );
     } catch {}
   }, [customCategories]);
 
@@ -140,17 +183,22 @@ export function MenuProvider({ children }) {
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_UPDATED_DISHES, JSON.stringify(updatedDishesMap));
+      localStorage.setItem(
+        STORAGE_UPDATED_DISHES,
+        JSON.stringify(updatedDishesMap)
+      );
     } catch {}
   }, [updatedDishesMap]);
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_DELETED_DISH_IDS, JSON.stringify(deletedDishIds));
+      localStorage.setItem(
+        STORAGE_DELETED_DISH_IDS,
+        JSON.stringify(deletedDishIds)
+      );
     } catch {}
   }, [deletedDishIds]);
 
-  // Unified list of dishes (backend + seller custom + seeded catalog, with edits/deletes applied)
   const dishes = useMemo(() => {
     const deletedSet = new Set(deletedDishIds.map(String));
     const mergedMap = new Map();
@@ -160,7 +208,9 @@ export function MenuProvider({ children }) {
       const key = String(norm._id || norm.id);
       if (deletedSet.has(key)) return;
       const override = updatedDishesMap[key];
-      const finalDish = override ? normalizeDish({ ...norm, ...override }) : norm;
+      const finalDish = override
+        ? normalizeDish({ ...norm, ...override })
+        : norm;
       mergedMap.set(key, finalDish);
     };
 
@@ -171,13 +221,13 @@ export function MenuProvider({ children }) {
     return Array.from(mergedMap.values());
   }, [backendDishes, customDishes, updatedDishesMap, deletedDishIds]);
 
-  // Unified list of categories including seller-added categories and dynamic subCategories from dishes
   const categories = useMemo(() => {
     const catMap = new Map();
 
     DEFAULT_CATEGORIES.forEach((cat) => {
       catMap.set(cat.slug, {
         ...cat,
+        image: sanitizeImageUrl(cat.image, cat.name),
         subCategories: [...(cat.subCategories || [])],
       });
     });
@@ -193,9 +243,7 @@ export function MenuProvider({ children }) {
           description:
             cat.description ||
             `Explore signature ${cat.name} selections prepared fresh by our partner chefs.`,
-          image:
-            cat.image ||
-            "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=900&q=85",
+          image: sanitizeImageUrl(cat.image, cat.name),
           subCategories: [...(cat.subCategories || [])],
           featured: true,
           isCustom: true,
@@ -203,7 +251,6 @@ export function MenuProvider({ children }) {
       }
     });
 
-    // Attach any newly created category or subCategory discovered on live/seller dishes
     dishes.forEach((dish) => {
       const slug = dish.categorySlug || slugifyCategory(dish.category);
       if (!slug) return;
@@ -214,9 +261,7 @@ export function MenuProvider({ children }) {
           name: dish.category,
           subtitle: dish.subCategory || "Chef's Curated Selection",
           description: `Explore freshly prepared ${dish.category} dishes crafted by top kitchens.`,
-          image:
-            dish.image ||
-            "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=900&q=85",
+          image: sanitizeImageUrl(dish.image, dish.category),
           subCategories: dish.subCategory ? [dish.subCategory] : [],
           featured: true,
           isCustom: true,
@@ -255,9 +300,7 @@ export function MenuProvider({ children }) {
       description:
         newCat.description?.trim() ||
         `Discover freshly crafted ${name} selections from our partner kitchens.`,
-      image:
-        newCat.image?.trim() ||
-        "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=900&q=85",
+      image: sanitizeImageUrl(newCat.image, name),
       subCategories: Array.isArray(newCat.subCategories)
         ? newCat.subCategories
         : newCat.initialSubCategory
@@ -335,19 +378,34 @@ export function MenuProvider({ children }) {
     [dishes]
   );
 
-  const value = {
-    categories,
-    dishes,
-    restaurants,
-    loading,
-    refreshCatalog,
-    addCategory,
-    addDishToStorefront,
-    updateDishInStorefront,
-    removeDishFromStorefront,
-    getCategoryBySlug,
-    getDishesByCategory,
-  };
+  const value = useMemo(
+    () => ({
+      categories,
+      dishes,
+      restaurants,
+      loading,
+      refreshCatalog,
+      addCategory,
+      addDishToStorefront,
+      updateDishInStorefront,
+      removeDishFromStorefront,
+      getCategoryBySlug,
+      getDishesByCategory,
+    }),
+    [
+      categories,
+      dishes,
+      restaurants,
+      loading,
+      refreshCatalog,
+      addCategory,
+      addDishToStorefront,
+      updateDishInStorefront,
+      removeDishFromStorefront,
+      getCategoryBySlug,
+      getDishesByCategory,
+    ]
+  );
 
   return <MenuContext.Provider value={value}>{children}</MenuContext.Provider>;
 }

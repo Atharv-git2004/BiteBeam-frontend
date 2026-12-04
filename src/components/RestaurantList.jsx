@@ -17,7 +17,7 @@ function RestaurantSkeleton() {
   );
 }
 
-export default function RestaurantList({ activeCategory }) {
+function RestaurantList({ activeCategory }) {
   const { restaurants, loading } = useMenu();
 
   const filtered = activeCategory
@@ -98,3 +98,5 @@ export default function RestaurantList({ activeCategory }) {
     </section>
   );
 }
+
+export default React.memo(RestaurantList);

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useDeferredValue, useMemo } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -8,6 +8,7 @@ import {
 import { useCart } from "../context/CartContext";
 import { useAuth } from "../context/AuthContext";
 import { useMenu } from "../context/MenuContext";
+import SafeFoodImage from "./SafeFoodImage";
 
 export default function Navbar() {
   const { totalItems } = useCart();
@@ -24,11 +25,25 @@ export default function Navbar() {
   const prevItems = useRef(totalItems);
   const dropRef = useRef(null);
   const searchRef = useRef(null);
+  const scrolledRef = useRef(false);
   const location = useLocation();
   const navigate = useNavigate();
 
+  // Throttled scroll detection using requestAnimationFrame
   useEffect(() => {
-    const onScroll = () => setIsScrolled(window.scrollY > 12);
+    let ticking = false;
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(() => {
+        const next = window.scrollY > 12;
+        if (next !== scrolledRef.current) {
+          scrolledRef.current = next;
+          setIsScrolled(next);
+        }
+        ticking = false;
+      });
+    };
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
@@ -84,35 +99,38 @@ export default function Navbar() {
     return location.pathname.startsWith(path);
   };
 
-  const q = searchQuery.trim().toLowerCase();
-  const matchedCategories = q
-    ? categories
+  const deferredSearchQuery = useDeferredValue(searchQuery);
+  const q = deferredSearchQuery.trim().toLowerCase();
+
+  const { matchedCategories, matchedDishes, matchedRestaurants } = useMemo(() => {
+    if (!q) {
+      return { matchedCategories: [], matchedDishes: [], matchedRestaurants: [] };
+    }
+    return {
+      matchedCategories: categories
         .filter(
           (c) =>
             c.name.toLowerCase().includes(q) ||
             c.subCategories?.some((s) => s.toLowerCase().includes(q))
         )
-        .slice(0, 3)
-    : [];
-  const matchedDishes = q
-    ? dishes
+        .slice(0, 3),
+      matchedDishes: dishes
         .filter(
           (d) =>
             d.name.toLowerCase().includes(q) ||
             d.category.toLowerCase().includes(q) ||
             (d.subCategory || "").toLowerCase().includes(q)
         )
-        .slice(0, 5)
-    : [];
-  const matchedRestaurants = q
-    ? restaurants
+        .slice(0, 5),
+      matchedRestaurants: restaurants
         .filter(
           (r) =>
             r.name.toLowerCase().includes(q) ||
             (r.tags || []).some((t) => t.toLowerCase().includes(q))
         )
-        .slice(0, 3)
-    : [];
+        .slice(0, 3),
+    };
+  }, [q, categories, dishes, restaurants]);
 
   const handleLogout = () => {
     logout();
@@ -295,9 +313,10 @@ export default function Navbar() {
                                   className="flex items-center justify-between gap-3 px-3 py-2 rounded-xl hover:bg-white/[0.05] transition"
                                 >
                                   <div className="flex items-center gap-2.5 min-w-0">
-                                    <img
+                                    <SafeFoodImage
                                       src={dish.image}
                                       alt={dish.name}
+                                      category={dish.category}
                                       className="w-9 h-9 rounded-lg object-cover shrink-0 bg-zinc-800"
                                     />
                                     <div className="min-w-0">

@@ -1,4 +1,4 @@
-// Bundled category fallback photos (verified HTTP 200) and inline SVG culinary artwork generator.
+// Verified HTTP 200 category fallback photos and offline SVG culinary artwork generator.
 
 export const DEFAULT_VERIFIED_FOOD_IMAGE =
   "https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=900&q=85";
@@ -6,33 +6,30 @@ export const DEFAULT_VERIFIED_FOOD_IMAGE =
 export const CATEGORY_FALLBACK_IMAGES = {
   biriyani:
     "https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=900&q=85",
-  "meals-rice-bowls":
-    "https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=900&q=85",
-  "breakfast-tiffin":
-    "https://images.unsplash.com/photo-1668236543090-82eba5ee5976?auto=format&fit=crop&w=900&q=85",
   "grilled-tandoor":
     "https://images.unsplash.com/photo-1599487488170-d11ec9c172f0?auto=format&fit=crop&w=900&q=85",
   "curries-gravies":
     "https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?auto=format&fit=crop&w=900&q=85",
-  "artisanal-pastas":
-    "https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?auto=format&fit=crop&w=900&q=85",
-  "fresh-sushi-asian":
-    "https://images.unsplash.com/photo-1579871494447-9811cf80d66c?auto=format&fit=crop&w=900&q=85",
-  "wood-fired-pizzas":
-    "https://images.unsplash.com/photo-1574071318508-1cdbab80d002?auto=format&fit=crop&w=900&q=85",
-  "gourmet-burgers":
-    "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=900&q=85",
+  "starters-snacks":
+    "https://images.unsplash.com/photo-1562967914-608f82629710?auto=format&fit=crop&w=900&q=85",
   "snacks-starters":
-    "https://images.unsplash.com/photo-1534080564583-6be75777b70a?auto=format&fit=crop&w=900&q=85",
-  "decadent-desserts":
-    "https://images.unsplash.com/photo-1571877227200-a0d98ea607e9?auto=format&fit=crop&w=900&q=85",
-  beverages:
-    "https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=900&q=85",
+    "https://images.unsplash.com/photo-1562967914-608f82629710?auto=format&fit=crop&w=900&q=85",
+  "meals-rice-bowls":
+    "https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=900&q=85",
+  "breakfast-tiffin":
+    "https://images.unsplash.com/photo-1668236543090-82eba5ee5976?auto=format&fit=crop&w=900&q=85",
+  "pizzas-pastas":
+    "https://images.unsplash.com/photo-1574071318508-1cdbab80d002?auto=format&fit=crop&w=900&q=85",
   "healthy-bowls":
     "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=85",
+  desserts:
+    "https://images.unsplash.com/photo-1624353365286-3f8d62daad51?auto=format&fit=crop&w=900&q=85",
+  "decadent-desserts":
+    "https://images.unsplash.com/photo-1624353365286-3f8d62daad51?auto=format&fit=crop&w=900&q=85",
+  beverages:
+    "https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=900&q=85",
 };
 
-// Known dead external photo IDs from older seed revisions
 const DEAD_PHOTO_FRAGMENTS = [
   "photo-1589302168068-964664d93cb0",
   "photo-1626777553635-be342a14d30b",
@@ -71,7 +68,6 @@ function escapeXml(str = "") {
     .replace(/'/g, "&apos;");
 }
 
-// Local inline SVG fallback guaranteed to render offline without any network request
 export function createCulinarySvgFallback(title = "BiteBeam", category = "Culinary") {
   const safeTitle = escapeXml(String(title).slice(0, 34));
   const safeCategory = escapeXml(String(category || "Chef Selection").toUpperCase());

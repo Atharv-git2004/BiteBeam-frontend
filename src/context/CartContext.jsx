@@ -1,4 +1,10 @@
-import React, { createContext, useContext, useReducer, useMemo } from "react";
+import React, {
+  createContext,
+  useContext,
+  useReducer,
+  useMemo,
+  useCallback,
+} from "react";
 
 const CartContext = createContext(null);
 
@@ -165,16 +171,19 @@ export function CartProvider({ children }) {
     [state.items]
   );
 
-  const getItemQuantity = (dishId) => {
-    const targetId = String(dishId || "");
-    const matching = state.items.filter(
-      (item) =>
-        item.cartKey === targetId || getBaseDishId(item.dish) === targetId
-    );
-    return matching.reduce((sum, item) => sum + item.quantity, 0);
-  };
+  const getItemQuantity = useCallback(
+    (dishId) => {
+      const targetId = String(dishId || "");
+      const matching = state.items.filter(
+        (item) =>
+          item.cartKey === targetId || getBaseDishId(item.dish) === targetId
+      );
+      return matching.reduce((sum, item) => sum + item.quantity, 0);
+    },
+    [state.items]
+  );
 
-  const addItem = (dish, restaurantId, restaurantName, options = {}) => {
+  const addItem = useCallback((dish, restaurantId, restaurantName, options = {}) => {
     dispatch({
       type: "ADD_ITEM",
       payload: {
@@ -187,36 +196,50 @@ export function CartProvider({ children }) {
         quantityToAdd: options?.quantity || 1,
       },
     });
-  };
+  }, []);
 
-  const removeItem = (dishId) => {
+  const removeItem = useCallback((dishId) => {
     dispatch({ type: "REMOVE_ITEM", payload: { dishId } });
-  };
+  }, []);
 
-  const updateQuantity = (dishId, quantity) => {
+  const updateQuantity = useCallback((dishId, quantity) => {
     dispatch({ type: "UPDATE_QUANTITY", payload: { dishId, quantity } });
-  };
+  }, []);
 
-  const clearCart = () => {
+  const clearCart = useCallback(() => {
     dispatch({ type: "CLEAR_CART" });
-  };
+  }, []);
 
-  const placeOrder = () => {
+  const placeOrder = useCallback(() => {
     dispatch({ type: "PLACE_ORDER" });
-  };
+  }, []);
 
-  const value = {
-    items: state.items,
-    orders: state.orders,
-    totalItems,
-    totalPrice,
-    getItemQuantity,
-    addItem,
-    removeItem,
-    updateQuantity,
-    clearCart,
-    placeOrder,
-  };
+  const value = useMemo(
+    () => ({
+      items: state.items,
+      orders: state.orders,
+      totalItems,
+      totalPrice,
+      getItemQuantity,
+      addItem,
+      removeItem,
+      updateQuantity,
+      clearCart,
+      placeOrder,
+    }),
+    [
+      state.items,
+      state.orders,
+      totalItems,
+      totalPrice,
+      getItemQuantity,
+      addItem,
+      removeItem,
+      updateQuantity,
+      clearCart,
+      placeOrder,
+    ]
+  );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }

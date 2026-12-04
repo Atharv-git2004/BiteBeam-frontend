@@ -1,6 +1,6 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useDeferredValue, useCallback } from "react";
 import { Link } from "react-router-dom";
-import { Search, X, ArrowRight, Award, Clock, ShieldCheck, UtensilsCrossed } from "lucide-react";
+import { Search, X, ArrowRight, Award, Clock, ShieldCheck, UtensilsCrossed, ChevronDown } from "lucide-react";
 import HeroSection from "../components/HeroSection";
 import CategoryList from "../components/CategoryList";
 import DishCard from "../components/DishCard";
@@ -8,11 +8,24 @@ import DishDetailModal from "../components/DishDetailModal";
 import RestaurantList from "../components/RestaurantList";
 import { useMenu, slugifyCategory } from "../context/MenuContext";
 
+const HOME_PAGE_SIZE = 8;
+
 export default function Home() {
   const { categories, dishes, loading } = useMenu();
   const [selectedQuickTab, setSelectedQuickTab] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
+  const [visibleCount, setVisibleCount] = useState(HOME_PAGE_SIZE);
   const [inspectedDish, setInspectedDish] = useState(null);
+
+  const deferredSearch = useDeferredValue(searchQuery);
+
+  const handleViewDetails = useCallback((dish) => {
+    setInspectedDish(dish);
+  }, []);
+
+  const handleCloseModal = useCallback(() => {
+    setInspectedDish(null);
+  }, []);
 
   const quickTabs = useMemo(() => {
     const base = [
@@ -32,42 +45,47 @@ export default function Home() {
   }, [categories]);
 
   const filteredDishes = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = deferredSearch.trim().toLowerCase();
     const activeTabObj = quickTabs.find((t) => t.label === selectedQuickTab);
 
-    return dishes
-      .filter((dish) => {
-        if (activeTabObj && activeTabObj.type === "category") {
-          const matchesCat =
-            slugifyCategory(dish.category) === activeTabObj.slug ||
-            dish.category.toLowerCase() === activeTabObj.label.toLowerCase();
-          if (!matchesCat) return false;
-        } else if (activeTabObj && activeTabObj.type === "subCategory") {
-          if (
-            (dish.subCategory || "").toLowerCase() !==
-            activeTabObj.label.toLowerCase()
-          ) {
-            return false;
-          }
+    return dishes.filter((dish) => {
+      if (activeTabObj && activeTabObj.type === "category") {
+        const matchesCat =
+          slugifyCategory(dish.category) === activeTabObj.slug ||
+          dish.category.toLowerCase() === activeTabObj.label.toLowerCase();
+        if (!matchesCat) return false;
+      } else if (activeTabObj && activeTabObj.type === "subCategory") {
+        if (
+          (dish.subCategory || "").toLowerCase() !==
+          activeTabObj.label.toLowerCase()
+        ) {
+          return false;
         }
+      }
 
-        if (q) {
-          const text = [
-            dish.name,
-            dish.category,
-            dish.subCategory,
-            dish.restaurantName,
-            dish.style,
-          ]
-            .filter(Boolean)
-            .join(" ")
-            .toLowerCase();
-          if (!text.includes(q)) return false;
-        }
-        return true;
-      })
-      .slice(0, 12);
-  }, [dishes, quickTabs, selectedQuickTab, searchQuery]);
+      if (q) {
+        const text = [
+          dish.name,
+          dish.category,
+          dish.subCategory,
+          dish.restaurantName,
+          dish.style,
+        ]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase();
+        if (!text.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [dishes, quickTabs, selectedQuickTab, deferredSearch]);
+
+  const displayedDishes = useMemo(
+    () => filteredDishes.slice(0, visibleCount),
+    [filteredDishes, visibleCount]
+  );
+
+  const remainingCount = Math.max(0, filteredDishes.length - displayedDishes.length);
 
   return (
     <div className="bg-[#0B0C0E] text-[#F5F2EB] min-h-screen">
@@ -89,7 +107,7 @@ export default function Home() {
                 Curated Dishes &amp; Biriyani Showcase
               </h2>
               <p className="text-xs sm:text-sm text-zinc-400 mt-1">
-                Filter instantly by Biriyani variants or culinary categories, or inspect full dish details
+                Filter by Biriyani variants or culinary categories, or click Recipe for full cooking instructions
               </p>
             </div>
 
@@ -99,7 +117,10 @@ export default function Home() {
                 <input
                   type="text"
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    setVisibleCount(HOME_PAGE_SIZE);
+                  }}
                   placeholder="Search dishes or styles..."
                   className="w-full pl-9 pr-8 py-2.5 rounded-full bg-white/[0.04] border border-white/10 text-xs sm:text-sm text-[#F5F2EB] placeholder-zinc-500 focus:outline-none focus:border-[#C8A15A]"
                 />
@@ -129,8 +150,11 @@ export default function Home() {
                 <button
                   key={tab.label}
                   type="button"
-                  onClick={() => setSelectedQuickTab(tab.label)}
-                  className={`shrink-0 px-4 py-2 rounded-full text-xs font-semibold border transition ${
+                  onClick={() => {
+                    setSelectedQuickTab(tab.label);
+                    setVisibleCount(HOME_PAGE_SIZE);
+                  }}
+                  className={`shrink-0 px-4 py-2 rounded-full text-xs font-semibold border transition-colors ${
                     active
                       ? "bg-[#C8A15A] border-[#C8A15A] text-[#0B0C0E]"
                       : "bg-[#14161B] border-white/10 text-zinc-300 hover:border-[#C8A15A]/40"
@@ -159,18 +183,33 @@ export default function Home() {
                 </div>
               ))}
             </div>
-          ) : filteredDishes.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-              {filteredDishes.map((dish) => (
-                <DishCard
-                  key={dish._id || dish.id}
-                  dish={dish}
-                  restaurantId={dish.restaurantId}
-                  restaurantName={dish.restaurantName}
-                  onViewDetails={(d) => setInspectedDish(d)}
-                />
-              ))}
-            </div>
+          ) : displayedDishes.length > 0 ? (
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+                {displayedDishes.map((dish) => (
+                  <DishCard
+                    key={dish._id || dish.id}
+                    dish={dish}
+                    restaurantId={dish.restaurantId}
+                    restaurantName={dish.restaurantName}
+                    onViewDetails={handleViewDetails}
+                  />
+                ))}
+              </div>
+
+              {remainingCount > 0 && (
+                <div className="mt-8 flex justify-center">
+                  <button
+                    type="button"
+                    onClick={() => setVisibleCount((c) => c + HOME_PAGE_SIZE)}
+                    className="btn-outline-gold px-7 py-3 text-xs sm:text-sm font-semibold"
+                  >
+                    Show More Dishes ({remainingCount} remaining)
+                    <ChevronDown className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+            </>
           ) : (
             <div className="py-16 text-center rounded-2xl bg-[#14161B] border border-dashed border-white/10">
               <UtensilsCrossed className="w-9 h-9 text-[#C8A15A] mx-auto mb-3 opacity-80" />
@@ -235,12 +274,9 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Dish Details Modal */}
+      {/* Dish & Recipe Details Modal */}
       {inspectedDish && (
-        <DishDetailModal
-          dish={inspectedDish}
-          onClose={() => setInspectedDish(null)}
-        />
+        <DishDetailModal dish={inspectedDish} onClose={handleCloseModal} />
       )}
     </div>
   );

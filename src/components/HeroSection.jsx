@@ -2,56 +2,69 @@ import React from "react";
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 import { ArrowRight, Clock, ShieldCheck, Star } from "lucide-react";
+import heroCulinaryImg from "../assets/hero-culinary.jpg";
+import SafeFoodImage from "./SafeFoodImage";
 
-export default function HeroSection() {
+function HeroSection() {
   return (
     <section className="relative overflow-hidden bg-[#0B0C0E] border-b border-white/[0.07]">
-      {/* Right-aligned gourmet food visual blended seamlessly into charcoal canvas */}
+      {/* Bespoke studio culinary hero image seamlessly blended into charcoal-black canvas */}
       <div className="absolute inset-0 pointer-events-none">
         <div className="relative w-full h-full">
-          <img
-            src="https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=1800&q=85"
-            alt="Curated culinary dish"
-            className="w-full h-full object-cover object-center lg:object-right opacity-45 lg:opacity-65 scale-105"
+          <SafeFoodImage
+            src={heroCulinaryImg}
+            alt="Golden saffron risotto with seared king prawns"
+            category="Biriyani"
+            loading="eager"
+            decoding="sync"
+            fetchPriority="high"
+            className="w-full h-full object-cover object-right opacity-90 sm:opacity-100"
           />
-          {/* Multi-stop editorial dark vignette matching luxury dining aesthetic */}
+          {/* Left & vertical edge blend so headline stays razor-sharp while keeping the right plate vibrant */}
           <div
             className="absolute inset-0"
             style={{
               background:
-                "linear-gradient(90deg, #0B0C0E 15%, rgba(11,12,14,0.88) 46%, rgba(11,12,14,0.35) 80%, rgba(11,12,14,0.65) 100%)",
+                "linear-gradient(90deg, #0B0C0E 0%, #0B0C0E 32%, rgba(11,12,14,0.72) 48%, rgba(11,12,14,0.08) 72%, rgba(11,12,14,0.25) 100%)",
+            }}
+          />
+          <div
+            className="absolute inset-0 md:hidden"
+            style={{
+              background:
+                "linear-gradient(180deg, rgba(11,12,14,0.78) 0%, rgba(11,12,14,0.88) 100%)",
             }}
           />
           <div
             className="absolute inset-0"
             style={{
               background:
-                "linear-gradient(180deg, rgba(11,12,14,0.5) 0%, transparent 25%, rgba(11,12,14,0.92) 100%)",
+                "linear-gradient(180deg, rgba(11,12,14,0.45) 0%, transparent 18%, rgba(11,12,14,0.85) 100%)",
             }}
           />
         </div>
       </div>
 
-      {/* Warm subtle ambient gold highlight */}
+      {/* Subtle warm champagne-gold ambient highlight */}
       <div
-        className="absolute -top-24 right-1/4 w-[420px] h-[420px] rounded-full pointer-events-none blur-3xl opacity-20"
+        className="absolute -top-24 right-1/4 w-[420px] h-[420px] rounded-full pointer-events-none blur-3xl opacity-15"
         style={{ background: "radial-gradient(circle, #C8A15A 0%, transparent 70%)" }}
       />
 
       <div className="relative z-10 max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-16 sm:py-24 lg:py-28">
-        <div className="max-w-2xl space-y-6">
+        <div className="max-w-xl space-y-6">
           {/* Eyebrow */}
           <motion.div
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
-            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#C8A15A]/10 border border-[#C8A15A]/30 text-[#E2BD75] text-xs font-semibold tracking-widest uppercase"
+            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#C8A15A]/12 border border-[#C8A15A]/30 text-[#E2BD75] text-xs font-semibold tracking-widest uppercase"
           >
             <span className="w-1.5 h-1.5 rounded-full bg-[#E2BD75]" />
             Curated Dining Experience
           </motion.div>
 
-          {/* Editorial Serif Headline matching reference layout */}
+          {/* Editorial Serif Headline */}
           <motion.h1
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -119,3 +132,5 @@ export default function HeroSection() {
     </section>
   );
 }
+
+export default React.memo(HeroSection);

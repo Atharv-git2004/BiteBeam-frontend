@@ -1,13 +1,15 @@
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useDeferredValue } from "react";
 import { Link } from "react-router-dom";
 import {
   ChefHat, Plus, Pencil, Trash2, ToggleLeft, ToggleRight,
   ClipboardList, Store, AlertCircle, CheckCircle, X,
-  ArrowLeft, Loader2, Search, FolderPlus, Layers, Clock, Flame,
+  ArrowLeft, Loader2, Search, FolderPlus, Layers, Clock, ChevronDown,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useMenu, slugifyCategory } from "../context/MenuContext";
 import FileUpload from "../components/FileUpload";
+import SafeFoodImage from "../components/SafeFoodImage";
+import { getCategoryFallbackImage } from "../utils/imageFallback";
 
 const STATUS_FLOW = {
   confirmed: { next: "preparing", label: "Start Preparing" },
@@ -24,7 +26,9 @@ const EMPTY_DISH_FORM = {
   subCategory: "",
   style: "",
   spiceLevel: "Medium",
-  prepTime: "25 mins",
+  prepTime: "20 mins",
+  cookTime: "25 mins",
+  servings: "2 Servings",
   portionSize: "Full Portion",
   dietaryType: "Non-Veg",
   isVeg: false,
@@ -32,6 +36,7 @@ const EMPTY_DISH_FORM = {
   isAvailable: true,
   description: "",
   ingredientsText: "",
+  instructionsText: "",
   allergensText: "",
   image: "",
   portions: [],
@@ -57,9 +62,11 @@ export default function SellerDashboard() {
   const [warningNote, setWarningNote] = useState("");
   const [success, setSuccess] = useState("");
 
-  // Menu tab filters
+  // Menu tab filters & pagination
   const [menuCategoryFilter, setMenuCategoryFilter] = useState("All");
   const [menuSearch, setMenuSearch] = useState("");
+  const [visibleMenuCount, setVisibleMenuCount] = useState(12);
+  const deferredMenuSearch = useDeferredValue(menuSearch);
 
   // Dish modal state
   const [showDishModal, setShowDishModal] = useState(false);
@@ -167,7 +174,7 @@ export default function SellerDashboard() {
   }, [storefrontDishes, backendSellerDishes]);
 
   const filteredMenuDishes = useMemo(() => {
-    const q = menuSearch.trim().toLowerCase();
+    const q = deferredMenuSearch.trim().toLowerCase();
     return sellerDishes.filter((d) => {
       if (
         menuCategoryFilter !== "All" &&
@@ -181,7 +188,12 @@ export default function SellerDashboard() {
       }
       return true;
     });
-  }, [sellerDishes, menuCategoryFilter, menuSearch]);
+  }, [sellerDishes, menuCategoryFilter, deferredMenuSearch]);
+
+  const visibleMenuDishes = useMemo(
+    () => filteredMenuDishes.slice(0, visibleMenuCount),
+    [filteredMenuDishes, visibleMenuCount]
+  );
 
   // Sub-categories matching the selected category in Add/Edit Dish form
   const activeFormCategoryObj = useMemo(
@@ -225,7 +237,9 @@ export default function SellerDashboard() {
       subCategory: dish.subCategory || "",
       style: dish.style || "",
       spiceLevel: dish.spiceLevel || "Medium",
-      prepTime: dish.prepTime || "25 mins",
+      prepTime: dish.prepTime || "20 mins",
+      cookTime: dish.cookTime || "25 mins",
+      servings: dish.servings || "2 Servings",
       portionSize: dish.portionSize || "Full Portion",
       dietaryType: dish.dietaryType || (dish.isVeg ? "Veg" : "Non-Veg"),
       isVeg: dish.dietaryType === "Veg" || Boolean(dish.isVeg),
@@ -233,7 +247,12 @@ export default function SellerDashboard() {
       isAvailable: dish.isAvailable !== false,
       description: dish.description || "",
       ingredientsText: Array.isArray(dish.ingredients)
-        ? dish.ingredients.join(", ")
+        ? dish.ingredients.join("\n")
+        : "",
+      instructionsText: Array.isArray(dish.instructions)
+        ? dish.instructions.join("\n")
+        : Array.isArray(dish.steps)
+        ? dish.steps.join("\n")
         : "",
       allergensText: Array.isArray(dish.allergens)
         ? dish.allergens.join(", ")
@@ -314,15 +333,22 @@ export default function SellerDashboard() {
       subCategory: dishForm.subCategory.trim(),
       style: dishForm.style.trim(),
       spiceLevel: dishForm.spiceLevel,
-      prepTime: dishForm.prepTime.trim() || "25 mins",
+      prepTime: dishForm.prepTime.trim() || "20 mins",
+      cookTime: dishForm.cookTime.trim() || "25 mins",
+      servings: dishForm.servings.trim() || "2 Servings",
       portionSize: dishForm.portionSize.trim() || "Standard",
       dietaryType: dishForm.dietaryType,
       isVeg: dishForm.dietaryType === "Veg",
       isBestseller: dishForm.isBestseller,
       isAvailable: dishForm.isAvailable,
+      shortDescription: dishForm.description.trim(),
       description: dishForm.description.trim(),
       ingredients: dishForm.ingredientsText
-        .split(",")
+        .split(/\r?\n|,/)
+        .map((s) => s.trim())
+        .filter(Boolean),
+      instructions: dishForm.instructionsText
+        .split(/\r?\n/)
         .map((s) => s.trim())
         .filter(Boolean),
       allergens: dishForm.allergensText
@@ -333,7 +359,7 @@ export default function SellerDashboard() {
       addOns: dishForm.addOns,
       image:
         dishForm.image.trim() ||
-        "https://images.unsplash.com/photo-1589302168068-964664d93cb0?auto=format&fit=crop&w=800&q=85",
+        getCategoryFallbackImage(dishForm.category.trim()),
       restaurantId: restaurant?._id || 101,
       restaurantName: restaurant?.name || restaurantForm.name || "Chef's Signature Kitchen",
     };
@@ -685,8 +711,9 @@ export default function SellerDashboard() {
                     </button>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                    {filteredMenuDishes.map((dish) => {
+                  <>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                      {visibleMenuDishes.map((dish) => {
                       const dType = dish.dietaryType || (dish.isVeg ? "Veg" : "Non-Veg");
                       const avail = dish.isAvailable !== false;
                       return (
@@ -696,9 +723,10 @@ export default function SellerDashboard() {
                         >
                           <div>
                             <div className="relative h-36 bg-zinc-900">
-                              <img
+                              <SafeFoodImage
                                 src={dish.image}
                                 alt={dish.name}
+                                category={dish.category}
                                 className={`w-full h-full object-cover ${
                                   !avail ? "grayscale opacity-45" : ""
                                 }`}
@@ -771,7 +799,20 @@ export default function SellerDashboard() {
                         </div>
                       );
                     })}
-                  </div>
+                    </div>
+                    {filteredMenuDishes.length > visibleMenuDishes.length && (
+                      <div className="pt-2 flex justify-center">
+                        <button
+                          type="button"
+                          onClick={() => setVisibleMenuCount((c) => c + 12)}
+                          className="btn-outline-gold px-6 py-2.5 text-xs font-semibold"
+                        >
+                          Show More Dishes ({filteredMenuDishes.length - visibleMenuDishes.length} remaining)
+                          <ChevronDown className="w-4 h-4" />
+                        </button>
+                      </div>
+                    )}
+                  </>
                 )}
               </div>
             )}
@@ -1190,7 +1231,7 @@ export default function SellerDashboard() {
                 </div>
               </div>
 
-              {/* Prep Time, Spice Level, Style, Portion Size */}
+              {/* Prep Time, Cook Time, Servings, Spice Level */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div>
                   <label className="block text-[11px] font-semibold uppercase text-zinc-400 mb-1">
@@ -1200,7 +1241,33 @@ export default function SellerDashboard() {
                     type="text"
                     value={dishForm.prepTime}
                     onChange={(e) => setDishForm((p) => ({ ...p, prepTime: e.target.value }))}
+                    placeholder="20 mins"
+                    className="w-full px-3 py-2 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-[#F5F2EB] focus:outline-none focus:border-[#C8A15A]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold uppercase text-zinc-400 mb-1">
+                    Cook Time
+                  </label>
+                  <input
+                    type="text"
+                    value={dishForm.cookTime}
+                    onChange={(e) => setDishForm((p) => ({ ...p, cookTime: e.target.value }))}
                     placeholder="25 mins"
+                    className="w-full px-3 py-2 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-[#F5F2EB] focus:outline-none focus:border-[#C8A15A]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold uppercase text-zinc-400 mb-1">
+                    Servings
+                  </label>
+                  <input
+                    type="text"
+                    value={dishForm.servings}
+                    onChange={(e) => setDishForm((p) => ({ ...p, servings: e.target.value }))}
+                    placeholder="2 Servings"
                     className="w-full px-3 py-2 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-[#F5F2EB] focus:outline-none focus:border-[#C8A15A]"
                   />
                 </div>
@@ -1221,7 +1288,9 @@ export default function SellerDashboard() {
                     ))}
                   </select>
                 </div>
+              </div>
 
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-semibold uppercase text-zinc-400 mb-1">
                     Culinary Style
@@ -1230,11 +1299,10 @@ export default function SellerDashboard() {
                     type="text"
                     value={dishForm.style}
                     onChange={(e) => setDishForm((p) => ({ ...p, style: e.target.value }))}
-                    placeholder="Malabar / Dum"
+                    placeholder="Malabar Dum / Wood-Fired"
                     className="w-full px-3 py-2 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-[#F5F2EB] focus:outline-none focus:border-[#C8A15A]"
                   />
                 </div>
-
                 <div>
                   <label className="block text-[11px] font-semibold uppercase text-zinc-400 mb-1">
                     Portion Label
@@ -1243,7 +1311,7 @@ export default function SellerDashboard() {
                     type="text"
                     value={dishForm.portionSize}
                     onChange={(e) => setDishForm((p) => ({ ...p, portionSize: e.target.value }))}
-                    placeholder="Full Bowl"
+                    placeholder="Full Handi (580g)"
                     className="w-full px-3 py-2 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-[#F5F2EB] focus:outline-none focus:border-[#C8A15A]"
                   />
                 </div>
@@ -1285,36 +1353,51 @@ export default function SellerDashboard() {
                 </div>
               </div>
 
-              {/* Ingredients & Allergens */}
+              {/* Ingredients & Step-by-Step Instructions */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-semibold uppercase text-zinc-400 mb-1">
-                    Ingredients (comma separated)
+                    Ingredients with Quantities (one per line)
                   </label>
-                  <input
-                    type="text"
+                  <textarea
+                    rows={3}
                     value={dishForm.ingredientsText}
                     onChange={(e) =>
                       setDishForm((p) => ({ ...p, ingredientsText: e.target.value }))
                     }
-                    placeholder="Basmati Rice, Saffron, Spices"
-                    className="w-full px-3 py-2 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-[#F5F2EB] focus:outline-none focus:border-[#C8A15A]"
+                    placeholder={"500g Aged Basmati Rice\n750g Chicken Cuts\n2 tbsp Ghee"}
+                    className="w-full px-3 py-2 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-[#F5F2EB] focus:outline-none focus:border-[#C8A15A] resize-none"
                   />
                 </div>
                 <div>
                   <label className="block text-[11px] font-semibold uppercase text-zinc-400 mb-1">
-                    Allergens (comma separated)
+                    Preparation Instructions (one step per line)
                   </label>
-                  <input
-                    type="text"
-                    value={dishForm.allergensText}
+                  <textarea
+                    rows={3}
+                    value={dishForm.instructionsText}
                     onChange={(e) =>
-                      setDishForm((p) => ({ ...p, allergensText: e.target.value }))
+                      setDishForm((p) => ({ ...p, instructionsText: e.target.value }))
                     }
-                    placeholder="Dairy, Tree Nuts"
-                    className="w-full px-3 py-2 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-[#F5F2EB] focus:outline-none focus:border-[#C8A15A]"
+                    placeholder={"Marinate chicken with spices.\nLayer parboiled rice over masala.\nSeal and steam on low dum."}
+                    className="w-full px-3 py-2 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-[#F5F2EB] focus:outline-none focus:border-[#C8A15A] resize-none"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold uppercase text-zinc-400 mb-1">
+                  Allergens (comma separated)
+                </label>
+                <input
+                  type="text"
+                  value={dishForm.allergensText}
+                  onChange={(e) =>
+                    setDishForm((p) => ({ ...p, allergensText: e.target.value }))
+                  }
+                  placeholder="Dairy, Tree Nuts"
+                  className="w-full px-3 py-2 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-[#F5F2EB] focus:outline-none focus:border-[#C8A15A]"
+                />
               </div>
 
               {/* Optional Portion Variants & Add-ons Builder */}
